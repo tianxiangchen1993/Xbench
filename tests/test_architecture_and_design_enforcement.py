@@ -26,6 +26,10 @@ LAYER_ORDER: Final[tuple[str, ...]] = (
     "xbench_plot",
     "xbench_app",
 )
+PLUGIN_PACKAGES: Final[tuple[str, ...]] = (
+    "xbench_echem",
+    "xbench_epr",
+)
 
 FORBIDDEN_GUI_TOOLKITS: Final[frozenset[str]] = frozenset(
     {"PySide6", "PyQt6", "PyQt5", "tkinter", "customtkinter"}
@@ -87,6 +91,16 @@ def test_import_layers_and_toolkit_isolation() -> None:
                 violations.append(f"{rel}:{lineno}: {pkg} imports GUI toolkit {mod}")
             if pkg == "xbench_core" and top in FORBIDDEN_COM_PACKAGES:
                 violations.append(f"{rel}:{lineno}: xbench_core imports COM/Origin {mod}")
+    for plugin_pkg in PLUGIN_PACKAGES:
+        if not (SRC_ROOT / plugin_pkg).is_dir():
+            continue
+        for py_file, lineno, mod in _iter_package_imports(plugin_pkg):
+            top = mod.split(".", 1)[0]
+            rel = py_file.relative_to(PROJECT_ROOT)
+            if top in {"xbench_origin", "xbench_plot", "xbench_app"}:
+                violations.append(f"{rel}:{lineno}: plugin {plugin_pkg} imports higher layer {mod}")
+            if top in FORBIDDEN_GUI_TOOLKITS or top in FORBIDDEN_COM_PACKAGES:
+                violations.append(f"{rel}:{lineno}: plugin {plugin_pkg} imports GUI/COM {mod}")
     assert not violations, "\n".join(violations)
 
 
@@ -132,8 +146,11 @@ def test_lab_pc_optional_dependencies_stay_lazy() -> None:
         "    'xbench_core.signals',\n"
         "    'xbench_core.steps',\n"
         "    'xbench_core.units',\n"
+        "    'xbench_echem',\n"
+        "    'xbench_epr',\n"
         "]:\n"
-        "    importlib.import_module(mod)\n"
+        "    m = importlib.import_module(mod)\n"
+        "    if hasattr(m, 'register'): m.register()\n"
         "print('OPTIONAL_ISOLATION_OK')\n"
     )
     env = dict(os.environ)

@@ -72,4 +72,18 @@ samples/
 *.brml
 *.ras
 *.cif
+*.dta
+*.DTA
+*.dsc
+*.DSC
+*.ygf
+*.YGF
+*.spc
+*.SPC
+*.par
+*.PAR
+*.bin
+*.BIN
+*.mat
+
 
