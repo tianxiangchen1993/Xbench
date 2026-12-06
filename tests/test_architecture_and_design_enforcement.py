@@ -245,3 +245,80 @@ def test_pdf_discovery_suffix_boundary(tmp_path: Path) -> None:
     rejected_by_name = {item.path.name: item.reason for item in result.rejected}
     for name in rejected_names:
         assert rejected_by_name.get(name) == PdfDiscoveryRejectReason.UNSUPPORTED
+
+
+def test_register_sniffer_is_idempotent() -> None:
+    """register_sniffer must deduplicate identical (suffixes, kind, sniff) registrations."""
+    from xbench_core import kinds
+
+    def _dummy_sniff(_path: Path, _head: str) -> float:
+        return 0.0
+
+    k = kinds.register_kind(
+        name="AUDIT_IDEM_TEST",
+        value="audit.idem_test",
+        technique="XRD",
+        x_axis="two_theta",
+        y_label="Intensity",
+        min_columns=2,
+        suffixes=(".audit_idem",),
+    )
+    try:
+        before = len(kinds._SNIFFERS)
+        kinds.register_sniffer(k, (".txt",), _dummy_sniff)
+        kinds.register_sniffer(k, (".txt",), _dummy_sniff)
+        assert len(kinds._SNIFFERS) == before + 1
+    finally:
+        kinds.unregister_kind(k)
+
+
+def test_sniff_kind_rejects_binary_nul_files(tmp_path: Path) -> None:
+    """sniff_kind must short-circuit binary NUL-byte files before calling plugin sniffers."""
+    from xbench_core import kinds
+
+    called = False
+
+    def _greedy_sniff(_path: Path, _head: str) -> float:
+        nonlocal called
+        called = True
+        return 1.0
+
+    k = kinds.register_kind(
+        name="AUDIT_NUL_TEST",
+        value="audit.nul_test",
+        technique="XRD",
+        x_axis="two_theta",
+        y_label="Intensity",
+        min_columns=2,
+        suffixes=(".audit_nul",),
+    )
+    try:
+        kinds.register_sniffer(k, (".txt",), _greedy_sniff)
+        bin_file = tmp_path / "binary.txt"
+        bin_file.write_bytes(b"Binding Energy\x00\x01\x02\xff")
+        assert kinds.sniff_kind(bin_file) is None
+        assert not called
+    finally:
+        kinds.unregister_kind(k)
+
+
+def test_non_core_packages_do_not_access_private_xbench_core_symbols() -> None:
+    """Non-core packages/plugins must use xbench_core public APIs, not _private symbols."""
+    violations: list[str] = []
+    for pkg_dir in sorted(SRC_ROOT.iterdir()):
+        if not pkg_dir.is_dir() or pkg_dir.name == "xbench_core":
+            continue
+        for py_file in sorted(pkg_dir.rglob("*.py")):
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+            rel = py_file.relative_to(SRC_ROOT.parent)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("xbench_core"):
+                    for alias in node.names:
+                        if alias.name.startswith("_") and not (
+                            alias.name.startswith("__") and alias.name.endswith("__")
+                        ):
+                            violations.append(
+                                f"{rel}:{node.lineno}: private import {node.module}.{alias.name}"
+                            )
+    assert not violations, "\n".join(violations)
+

@@ -172,12 +172,15 @@ def register_kind(
 def register_sniffer(kind: DataKind | str, suffixes: Iterable[str], sniff: Sniffer) -> None:
     """Let ``sniff`` claim files with these suffixes by looking inside them.
 
+    Idempotent for identical ``(suffixes, kind, sniff)`` registrations.
     Only files whose suffix is listed are ever opened, and only when no
     filename pattern or registered suffix already recognised them — so a scan
     of a folder with no ``.csv`` sniffers reads no ``.csv`` files.
     """
     kind = DataKind(kind)
-    _SNIFFERS.append((frozenset(_normalise_suffix(s) for s in suffixes), kind, sniff))
+    entry = (frozenset(_normalise_suffix(s) for s in suffixes), kind, sniff)
+    if entry not in _SNIFFERS:
+        _SNIFFERS.append(entry)
 
 
 def unregister_kind(kind: DataKind | str) -> None:
@@ -220,9 +223,12 @@ def sniff_kind(path: Path | str, *, head_bytes: int = 8192) -> DataKind | None:
         return None
     try:
         with path.open("rb") as handle:
-            head = handle.read(head_bytes).decode("utf-8", errors="replace")
+            raw = handle.read(head_bytes)
     except OSError:
         return None
+    if b"\x00" in raw:
+        return None
+    head = raw.decode("utf-8", errors="replace")
     best: tuple[float, DataKind | None] = (0.0, None)
     for kind, sniff in candidates:
         try:
