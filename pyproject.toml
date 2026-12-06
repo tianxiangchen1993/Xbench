@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xbench"
+version = "0.7.3"
+description = "XBench — 同步辐射数据工作台：XAS / XRD / TOPAS / PDF / OriginPro 的统一处理平台"
+readme = "README.md"
+# 3.12+.  Only the Origin extra is tied to 3.12 (originpro does not support
+# 3.13), via the marker below; the Windows setup scripts still create a 3.12
+# venv so Origin export works there.  See PLATFORM_ROADMAP.md, gap G7.
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10",
+]
+
+[project.optional-dependencies]
+# Windows-only. Kept out of the base install so the logic layer stays testable
+# on Linux CI with an Origin stand-in.
+origin = [
+    "originpro>=1.1.13; python_version < '3.13'",
+    "pywin32; sys_platform == 'win32'",
+]
+gui = ["PySide6>=6.6", "matplotlib>=3.8"]
+report = ["python-docx", "python-pptx", "openpyxl"]
+# What the three legacy tools import.  They are launched on THIS interpreter
+# (see xbench_app.external), so their dependencies have to be installable into
+# this environment -- the launcher's dependency button installs exactly these.
+legacy = [
+    "customtkinter", "pandas", "pyyaml", "python-docx", "python-pptx",
+    "openpyxl", "xlrd", "PySide6", "reportlab", "pillow",
+]
+plot = ["matplotlib>=3.8"]
+# Optional; imported only when used, so XBench starts without them.
+nexus = ["h5py>=3.8"]          # save/load Signals as NeXus/HDF5
+recipes = ["pyyaml"]           # YAML recipes (JSON needs nothing)
+dev = ["pytest>=8", "ruff", "import-linter"]
+all = ["xbench[gui,plot,report,legacy]"]
+
+[project.gui-scripts]
+xbench = "xbench_app.app:main"
+
+[project.scripts]
+xbench-core = "xbench_core.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["tests", "src"]
+
+[tool.ruff]
+line-length = 96
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+
+# The rule that keeps the GUI replaceable and the logic scriptable.
+# Run with:  lint-imports
+[tool.importlinter]
+root_packages = ["xbench_core", "xbench_origin", "xbench_plot", "xbench_app"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "xbench_core imports no GUI toolkit"
+type = "forbidden"
+source_modules = ["xbench_core"]
+forbidden_modules = ["PySide6", "PyQt6", "PyQt5", "tkinter", "customtkinter"]
+
+[[tool.importlinter.contracts]]
+name = "xbench_core imports no Origin/COM"
+type = "forbidden"
+source_modules = ["xbench_core"]
+forbidden_modules = ["originpro", "win32com", "pythoncom"]
+
+[[tool.importlinter.contracts]]
+name = "xbench_origin imports no GUI toolkit"
+type = "forbidden"
+source_modules = ["xbench_origin"]
+forbidden_modules = ["PySide6", "PyQt6", "PyQt5", "tkinter", "customtkinter"]
+
+[[tool.importlinter.contracts]]
+name = "xbench_plot imports no GUI toolkit"
+type = "forbidden"
+source_modules = ["xbench_plot"]
+forbidden_modules = ["PySide6", "PyQt6", "PyQt5", "tkinter", "customtkinter"]
+
+# xbench_app is the ONLY package allowed to import a GUI toolkit.  That single
+# rule is what keeps every layer below it scriptable and the shell replaceable.
+[[tool.importlinter.contracts]]
+name = "layers: app > plot > origin > core, never the reverse"
+type = "layers"
+layers = ["xbench_app", "xbench_plot", "xbench_origin", "xbench_core"]

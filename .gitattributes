@@ -1,0 +1,16 @@
+# Normalize line endings so `git diff` on Windows-authored files reflects
+# real content changes instead of CRLF/LF churn (audit finding: 101 files
+# showed as modified with --ignore-all-space leaving only 177 real lines).
+* text=auto eol=lf
+
+# Anything genuinely binary should never be run through the line-ending
+# filter — mark it explicitly rather than relying on git's own guess.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.opju binary
+*.tgz binary
+*.tar.gz binary
+*.pdf binary

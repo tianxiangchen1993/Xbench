@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+.python-version
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.codegraph/
+.omo/
+
+# Editors
+.idea/
+.vscode/
+
+# OneDrive / Windows sidecars
+Thumbs.db
+desktop.ini
+._*
+.DS_Store
+
+# Local scratch
+_temp/
+_backup/
+
+# import-linter
+.import_linter_cache/
+
+# Runtime output (launcher writes install/launch logs here)
+_logs/
+
+# Test / QA evidence output
+task-06-panel/
+_smoke_origin/
+*.partial-*.opju
