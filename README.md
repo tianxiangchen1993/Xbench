@@ -1,6 +1,6 @@
 # XBench
 
-XAS / XRD / TOPAS / PDF / OriginPro 五合一数据工作台。整合方案见 `../UNIFIED_SUITE_PLAN.md`。
+XRD / XAS / PDF / 电化学（Electrochemistry）/ 连续波 EPR（cw-EPR）/ OriginPro 统一科学数据平台。
 
 **当前状态：总入口 + 三个原有工具 + 一个 XBench 预览工作台。**
 
@@ -182,6 +182,13 @@ def register() -> None:
 完整示例见 `tests/test_plugins.py`。XAS / XRD / 全散射本身就是这样注册的（`builtin_kinds.py`）。
 
 已知限制：Origin 导出目前还不处理 `x_reversed`，反向轴只在 matplotlib 预览中生效。
+
+### 已内置的一方技术插件（`xbench.plugins`）
+
+| 插件包 | 支持技术与格式 | 可回放 `Signal` 步骤与核心能力 |
+|---|---|---|
+| `xbench_echem` | CHI760E 等电化学工作站 CV / LSV / CP（目录或 `.zip` 扫描、`.bin` 配对与确定性 QC 标签） | `echem_to_rhe`（能斯特 RHE 电位换算）、`echem_ir_compensate`（欧姆 $iR$ 补偿）、`echem_current_density`（电极面积归一化）、CV 自动转向分段与 LSV 零外推插值 |
+| `xbench_epr` | Bruker BES3T 1D/2D 连续波 EPR（`.DTA`/`.DSC`/`.YGF`）与 Xepr ASCII 导出 | `epr_prep`（无信号区基线 + 平坦区 $\sigma$ 估计 + 裁剪归一化）、`epr_double_integral`（双积分自旋定量）、`epr_field_to_g`（磁场转反向 $g$ 轴）、纯 `numpy` 刚性极限 $S=1/2$ 粉末谱模拟（含天然丰度 $^{63}\text{Cu}/^{65}\text{Cu}$）与非负多物种组分拟合 |
 
 ## Signal 与处理配方（recipe）
 
