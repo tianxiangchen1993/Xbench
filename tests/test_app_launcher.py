@@ -433,7 +433,12 @@ class TestInstallButton:
         )
         monkeypatch.setattr(launcher_module, "optional_install_commands", lambda tool: [])
         assert launcher.install_dependencies("xafs") is True
-        assert pump(qapp, 20.0, until=lambda: not launcher.runner.busy)
+        # The worker can clear busy before Qt delivers the queued failure.
+        # Wait for the visible result as well as completion of the worker.
+        assert pump(
+            qapp, 20.0,
+            until=lambda: not launcher.runner.busy and launcher.detail_label.isVisible(),
+        )
         assert "Failed" in launcher._status_xafs.text()
         # The reason must be on screen, not only in a tooltip.
         assert launcher.detail_label.isVisible()
