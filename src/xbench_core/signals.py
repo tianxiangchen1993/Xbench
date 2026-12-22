@@ -27,7 +27,7 @@ from typing import Any
 
 import numpy as np
 
-from .kinds import DataKind, spec_for
+from .kinds import DataKind, content_answer, content_signals, spec_for
 from .models import Dataset
 from .provenance import Provenance
 from .readers import read_typed
@@ -324,10 +324,14 @@ def load_signal(path: Path | str, *, provenance: bool = True) -> Signal:
     ``original_metadata["columns"]`` rather than discarded.
     """
     path = Path(path)
+    answer = content_answer(path)
+    if answer is not None and answer.status == "ok" and not answer.plain_table:
+        return _first_curve(path, provenance)
     kind, table = read_typed(path)
     spec = spec_for(kind)
     sigma = None
-    if len(spec.column_names) >= 3 and spec.column_names[2] == "sigma" and table.n_columns >= 3:
+    # Exactly three: a four-column .xye is x / Yobs / Ycalc / Ydiff, so column 3 is no sigma.
+    if len(spec.column_names) >= 3 and spec.column_names[2] == "sigma" and table.n_columns == 3:
         sigma = table.data[:, 2]
     x, y = table.xy()
     extra = {
@@ -349,6 +353,20 @@ def load_signal(path: Path | str, *, provenance: bool = True) -> Signal:
             "extra_columns": extra,
             "reader_warnings": list(table.warnings),
         },
+        provenance=Provenance.of_file(path) if provenance else None,
+    )
+
+
+def _first_curve(path: Path, provenance: bool) -> Signal:
+    """The first curve of a file that only a content reader understands."""
+    signals = content_signals(path)
+    signal = signals[0]
+    warnings = list(signal.metadata.get("warnings", ()))
+    if len(signals) > 1:
+        warnings.append(f"The file holds {len(signals)} curves; only the first one is loaded.")
+    return signal.evolve(
+        metadata={"label": path.stem, **signal.metadata, "source": str(path)},
+        original_metadata={**signal.original_metadata, "reader_warnings": warnings},
         provenance=Provenance.of_file(path) if provenance else None,
     )
 

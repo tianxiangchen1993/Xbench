@@ -1,0 +1,11 @@
+{
+  "wavelength_A": 1.5406,
+  "crop": {"xye": [10, 90], "gr": [0, 30]},
+  "normalize": {},
+  "spikes": "flag",
+  "duplicates": "average",
+  "max_curves_per_graph": 6,
+  "max_peaks": 8,
+  "labels": {"SampleA": "Sample A"},
+  "file_types": {"other_instrument/*": "ignore"}
+}

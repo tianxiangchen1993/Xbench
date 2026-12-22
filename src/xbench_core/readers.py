@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .errors import DataFormatError
-from .kinds import DataKind, kind_for_path, sniff_kind, spec_for
+from .kinds import DataKind, classify, content_answer, content_signals, spec_for
 
 __all__ = [
     "NumericTable",
@@ -55,6 +55,7 @@ class NumericTable:
         stopped_at_line: Line number where a non-numeric line ended the read,
             or ``None`` when the whole file was consumed.  See :attr:`warnings`.
         n_nonfinite: Count of NaN/±Inf values in :attr:`data`.
+        notes: What an instrument-file reader had to say about the data.
     """
 
     path: Path
@@ -64,6 +65,7 @@ class NumericTable:
     named_columns: bool = False
     stopped_at_line: int | None = None
     n_nonfinite: int = 0
+    notes: tuple[str, ...] = ()
 
     @property
     def warnings(self) -> tuple[str, ...]:
@@ -76,7 +78,7 @@ class NumericTable:
         run in a G(r) is a gap in the measurement, not a value.  Neither is
         made fatal here (both occur in real exports); both are reported.
         """
-        notes: list[str] = []
+        notes: list[str] = list(self.notes)
         if self.stopped_at_line is not None:
             notes.append(
                 f"Line {self.stopped_at_line} contains nonnumeric data. "
@@ -249,19 +251,37 @@ def read_table(
     )
 
 
+def _first_curve_table(path: Path) -> NumericTable:
+    signals = content_signals(path)
+    first = signals[0]
+    notes = [str(note) for note in first.metadata.get("warnings", ())]
+    if len(signals) > 1:
+        notes.append(f"The file holds {len(signals)} curves; only the first one is used here.")
+    data = np.column_stack([first.x, first.data]).astype(float)
+    return NumericTable(
+        path=path,
+        data=data,
+        columns=(first.axes[0].name, first.quantity or "y"),
+        n_nonfinite=int(np.count_nonzero(~np.isfinite(data))),
+        notes=tuple(notes),
+    )
+
+
 def read_typed(path: Path | str) -> tuple[DataKind, NumericTable]:
     """Classify a file, then read it under that kind's column contract.
 
-    Classification is by name first, then by content for the suffixes a
-    plugin registered a sniffer for — the same order :func:`scan` uses, so a
-    file the scan listed can always be read.
+    Classification is :func:`~xbench_core.kinds.classify`, the same as
+    :func:`scan` uses.  An instrument file that only a content reader
+    understands comes back as the x and y of its first curve, with a note in
+    :attr:`NumericTable.warnings` when it holds more.
 
     Raises:
         DataFormatError: the file is not a recognised data kind, or violates
             its kind's column contract.
     """
     path = Path(path)
-    kind = kind_for_path(path) or sniff_kind(path)
+    answer = content_answer(path)
+    kind = classify(path, answer)
     if kind is None:
         raise DataFormatError(
             "Unrecognized data type",
@@ -269,6 +289,8 @@ def read_typed(path: Path | str) -> tuple[DataKind, NumericTable]:
             expected="Registered extensions, See xbench_core.kinds",
         )
     spec = spec_for(kind)
+    if answer is not None and answer.status == "ok" and not answer.plain_table:
+        return kind, _first_curve_table(path)
     table = read_table(
         path,
         min_columns=spec.min_columns,

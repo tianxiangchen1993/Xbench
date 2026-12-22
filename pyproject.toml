@@ -48,6 +48,7 @@ xbench-core = "xbench_core.cli:main"
 [project.entry-points."xbench.plugins"]
 echem = "xbench_echem:register"
 epr = "xbench_epr:register"
+formats = "xbench_formats:register"
 
 [tool.setuptools.packages.find]
 where = ["src"]

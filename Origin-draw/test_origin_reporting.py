@@ -135,7 +135,7 @@ def test_merged_page_limits_and_mismatch_detection(tmp_path):
         page[0].set_xlim(*part.x_range)
         page[0].set_ylim(*part.y_range)
     def labtalk(cmd):
-        assert 'graphs:="sq_A"+char(10)$+"fq_A"' in cmd
+        assert 'graphs:="sqA"+char(10)$+"fqA"' in cmd
         assert "keep:=1" in cmd and "row:=1 col:=2" in cmd
         source.append(Page("New", 2))
     session = SimpleNamespace(project=SimpleNamespace(pages=lambda _: iter(source)), lt_exec=labtalk)

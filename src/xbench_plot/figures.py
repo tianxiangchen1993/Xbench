@@ -113,6 +113,7 @@ def curves_for_kind(
         except DataFormatError as exc:
             warnings.append(f"{found.path.name}: {exc}")
             continue
+        warnings.extend(f"{found.path.name}: {note}" for note in table.notes)
 
         if kind is DataKind.FGR:
             curves.extend(_fit_curves(table, profile, notes, warnings))

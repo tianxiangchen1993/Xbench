@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-from origin_plot_plan import GraphPlan, SeriesPlan, apply_range_overrides, build_graph_plans
+from origin_plot_plan import GraphPlan, SeriesPlan, apply_range_overrides, build_graph_plans, omitted_datasets
 from origin_plot_style import (
     AXIS_THICKNESS,
     AXIS_TICK_FONT_SIZE,
@@ -223,6 +223,9 @@ def build_origin_project(
     if plot_ranges and set(plot_ranges) - {p.graph_id for p in plans}:
         raise ValueError("Selected graph pages changed, Review axis limits")
     panels = plan_report(plans).panels if compose else ()
+    for dataset in omitted_datasets(datasets, plans):
+        _report_progress(progress_callback, "origin_omitted",
+                         f"Not plotted, sample name already used by another file: {dataset.path}")
     _report_progress(progress_callback, "origin_new_project")
     default_book = _new_origin_project(op)
     _report_progress(progress_callback, "origin_build_workbooks_graphs")

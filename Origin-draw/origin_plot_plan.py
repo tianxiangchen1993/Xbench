@@ -38,7 +38,8 @@ GR_X_CAP: Final = 100.0
 ZOOM_RANGES: Final = {DataKind.SQ: (0.5, 2.0, 0.5), DataKind.FQ: (-2.0, 2.0, 2.0)}
 ZOOM_MIN_RATIO: Final = 1.25
 _NICE_MANTISSAS: Final = (1.0, 2.0, 2.5, 5.0)
-_SHORT_NAME_LIMIT: Final = 24
+# OriginLab: short names are letters and digits only, start with a letter, max 13.
+_SHORT_NAME_LIMIT: Final = 13
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,13 +177,14 @@ class _Builder:
         return _display_sample_name(dataset.path.stem, dict(self.overrides) if self.overrides else None)
 
     def origin_name(self, graph_id: str) -> str:
-        base = _slug(graph_id)[:_SHORT_NAME_LIMIT]
+        base = re.sub(r"[^A-Za-z0-9]", "", graph_id)
+        base = (base if base[:1].isalpha() else f"G{base}")[:_SHORT_NAME_LIMIT]
         name, counter = base, 1
-        while name in self.used_names:
-            suffix = f"_{counter}"
+        while name.casefold() in self.used_names:
+            suffix = f"n{counter}"
             name = base[: _SHORT_NAME_LIMIT - len(suffix)] + suffix
             counter += 1
-        self.used_names.add(name)
+        self.used_names.add(name.casefold())
         return name
 
     def add(
@@ -372,6 +374,12 @@ def _plan_gr_kind(builder: _Builder, kind: DataKind, group: list[Dataset]) -> No
             title=f"{spec.title} - {suffix}", group=spec.title, members=members,
             series=_line_series(builder, members, SAMPLE_COLORS_B, with_qmax=True),
         )
+
+
+def omitted_datasets(datasets: list[Dataset], plans: list[GraphPlan]) -> list[Dataset]:
+    """Selected files that no graph shows (repeated sample name, or a lower-Qmax I(Q))."""
+    shown = {member.path for plan in plans for member in plan.members}
+    return [dataset for dataset in datasets if dataset.path not in shown]
 
 
 def apply_range_overrides(

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from .kinds import DataKind, Technique, kind_for_path, sniff_kind, spec_for
+from .kinds import DataKind, Technique, classify, spec_for
 from .naming import (
     SampleIdentityTable,
     base_sample_name,
@@ -236,8 +236,7 @@ def scan(
             continue
         if any(part in excludes for part in path.relative_to(root).parts[:-1]):
             continue
-        # Name first; content only for suffixes a plugin asked to inspect.
-        kind = kind_for_path(path) or sniff_kind(path)
+        kind = classify(path)
         if kind is None:
             unrecognised.append(path)
             continue

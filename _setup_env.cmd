@@ -14,6 +14,8 @@ REM ============================================================
 set "ENV_ROOT=%LOCALAPPDATA%\XBench\venv"
 set "PY=%ENV_ROOT%\Scripts\python.exe"
 set "XB_READY="
+REM Copy, not hardlink: hardlinks break in OneDrive and similar folders.
+set "UV_LINK_MODE=copy"
 
 if exist "%PY%" (
     "%PY%" -c "import sys" >nul 2>nul
@@ -29,7 +31,7 @@ if not exist "%PY%" (
         echo [ERROR] uv was not found, and there is no usable environment.
         echo.
         echo   Option A - install uv, then run this again:
-        echo     powershell -c "irm https://astral.sh/uv/install.ps1 ^| iex"
+        echo     powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
         echo.
         echo   Option B - build it by hand:
         echo     py -3.12 -m venv "%ENV_ROOT%"

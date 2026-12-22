@@ -41,6 +41,11 @@ __all__ = [
     "unregister_kind",
     "kind_for_path",
     "sniff_kind",
+    "classify",
+    "register_content_reader",
+    "unregister_content_reader",
+    "content_answer",
+    "content_signals",
     "spec_for",
     "known_suffix",
 ]
@@ -238,6 +243,54 @@ def sniff_kind(path: Path | str, *, head_bytes: int = 8192) -> DataKind | None:
         if confidence > best[0]:
             best = (confidence, kind)
     return best[1] if best[0] >= SNIFF_THRESHOLD else None
+
+
+#: ``(identify, load)`` of a package that recognises files by content, or ``None``.
+_CONTENT: tuple[Callable, Callable] | None = None
+
+
+def register_content_reader(identify: Callable, load: Callable) -> None:
+    """Install the one content reader.
+
+    ``identify(path)`` returns an object with ``status`` ("ok", "ambiguous",
+    "unreadable", "companion" or "unknown"), ``kind`` and ``plain_table``;
+    ``load(path)`` returns the file's signals.
+    """
+    global _CONTENT
+    _CONTENT = (identify, load)
+
+
+def unregister_content_reader() -> None:
+    """Remove the content reader.  Meant for tests."""
+    global _CONTENT
+    _CONTENT = None
+
+
+def content_answer(path: Path | str):
+    """What the content reader says about a file; ``None`` without one or if it fails."""
+    if _CONTENT is None:
+        return None
+    try:
+        return _CONTENT[0](Path(path))
+    except Exception:  # noqa: BLE001 - a plugin's bug is not the scan's problem
+        return None
+
+
+def content_signals(path: Path | str) -> list:
+    if _CONTENT is None:
+        raise RuntimeError("no content reader is registered")
+    return _CONTENT[1](Path(path))
+
+
+def classify(path: Path | str, answer=None) -> DataKind | None:
+    """The kind of a file, looking inside it when a content reader is installed."""
+    answer = answer or content_answer(path)
+    if answer is not None:
+        if answer.status == "ok" and answer.kind in DataKind:
+            return DataKind(answer.kind)
+        if answer.status in ("ambiguous", "unreadable", "companion"):
+            return None
+    return kind_for_path(path) or sniff_kind(path)
 
 
 def known_suffix(name: str) -> str:

@@ -166,15 +166,19 @@ def merge_panel(op: Any, panel: Panel, overrides: PlotRanges | None) -> Any:
     expression = "+char(10)$+".join(f'"{name}"' for name in names)
     rows, cols = panel.rows, panel.cols
     width, height = (210, 46 * rows) if cols == 1 else (160 * cols, 122 * rows)
-    op.lt_exec(
+    command = (
         f"merge_graph option:=specified graphs:={expression} keep:=1 arrange:=1 "
         f"row:={rows} col:={cols} newlayer:=0 linkarrange:=0 scalemode:=frame "
         f"portrait:={int(height > width)} unit:=mm width:={width} height:={height} "
         f"xgap:={round(23/cols)} ygap:={round(27/rows)} leftmg:={round(17/cols)} "
-        f"rightmg:={round(6/cols)} topmg:={round(9/rows)} bottommg:={round(18/rows)} "
-        "labeltext:=a labelposition:=tlo;"
+        f"rightmg:={round(6/cols)} topmg:={round(9/rows)} bottommg:={round(18/rows)}"
     )
-    pages = {page.name: page for page in op.project.pages("g")}
+    # An Origin version without the label options does nothing, so try again without them.
+    for labels in (" labeltext:=a labelposition:=tlo;", ";"):
+        op.lt_exec(command + labels)
+        pages = {page.name: page for page in op.project.pages("g")}
+        if set(pages) != before:
+            break
     created = set(pages) - before
     if len(created) != 1 or not before <= set(pages):
         raise RuntimeError(f"Origin Merge incomplete {panel.title}, source graphs {names}")

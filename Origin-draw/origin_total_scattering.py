@@ -198,7 +198,7 @@ def _spec_for(kind: DataKind, xye_axis_mode: Literal["xrd", "nd"] = "xrd") -> Pl
         case DataKind.IQ:
             return PlotSpec("I(Q)", "Q (Å\\+(-1))", "Intensity (a.u.)", "Angstrom^-1")
         case DataKind.SQ:
-            return PlotSpec("S(Q)", "Q (Å\\+(-1))", "S(Q) (Å\\+(-1))", "Angstrom^-1")
+            return PlotSpec("S(Q)", "Q (Å\\+(-1))", "S(Q)", "Angstrom^-1")  # S(Q) is dimensionless
         case DataKind.FQ:
             return PlotSpec("F(Q)", "Q (Å\\+(-1))", "F(Q) (Å\\+(-1))", "Angstrom^-1")
         case DataKind.GR:
@@ -354,13 +354,14 @@ def read_dataset(
         raise DataFormatError(path, "Unsupported extension")
 
     rows: list[tuple[float, ...]] = []
-    with path.open(encoding="utf-8-sig") as source:
+    # Headers are often GBK or Latin-1 on Windows; only the numbers matter here.
+    with path.open(encoding="utf-8-sig", errors="replace") as source:
         for raw_line in source:
             line = raw_line.strip()
             if not line or line.startswith(("#", ";")):
                 continue
             try:
-                values = tuple(float(part) for part in line.split())
+                values = tuple(float(part) for part in (line.split(",") if "," in line else line.split()))
             except ValueError:
                 continue
             if not all(math.isfinite(value) for value in values):

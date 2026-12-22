@@ -46,6 +46,7 @@ _smoke_origin/
 # Experimental data (never commit to GitHub)
 data/
 real_data/
+Workflow/example_data/
 samples/
 *.xy
 *.xye

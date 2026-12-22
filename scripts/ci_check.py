@@ -9,18 +9,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTEST_BIN = str(Path(sys.executable).with_name("pytest"))
-if not Path(PYTEST_BIN).exists():
-    PYTEST_BIN = "pytest"
-
 
 def main() -> int:
     env = dict(os.environ)
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
-    env["PYTHONPATH"] = f"{ROOT / 'src'}:{ROOT / 'tests'}"
+    env["PYTHONPATH"] = os.pathsep.join([str(ROOT / "src"), str(ROOT / "tests")])
 
     cmd = [
-        PYTEST_BIN,
+        sys.executable, "-m", "pytest",
         "--ignore=tests/test_app_gui.py",
         "-q",
     ]
