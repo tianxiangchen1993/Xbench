@@ -348,7 +348,8 @@ def ensurepip_command() -> list[str]:
 
 def detect(tool: ExternalTool, start: Path | None = None) -> Detection:
     """Look for ``tool`` near this installation."""
-    start = start or Path(__file__).resolve().parents[3]
+    # Search bundled tools first, then tools installed next to the checkout.
+    start = start or Path(__file__).resolve().parents[2]
     for root in _search_roots(start):
         for folder_name in tool.folder_names:
             folder = root / folder_name
