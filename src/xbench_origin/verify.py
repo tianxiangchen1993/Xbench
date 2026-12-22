@@ -1,7 +1,7 @@
 """Does the saved project reproduce its own preview, pixel for pixel?
 
 Lifted from ``origin_total_scattering.verify_preview_matches_export``, which
-has already run this check on a real Origin across the 66-file Group GJJ batch
+has already run this check on a real Origin across the 66-file ExampleBatch batch
 with zero differing pixels.
 
 The point is not aesthetics.  Origin applies some styling lazily, so a graph
@@ -48,17 +48,17 @@ class ImageComparison:
 
     def describe(self) -> str:
         if self.matches:
-            return f"{self.label}：像素完全一致"
+            return f"{self.label}: Pixel match"
         parts = [
             (
-                f"{self.label}：{self.differing_pixels} 个像素不同"
-                f"\uff08{self.differing_fraction:.4%}\uff09\uff0c"
-                f"最大通道差 {self.max_channel_difference}"
+                f"{self.label}: {self.differing_pixels} pixels differ"
+                f" ({self.differing_fraction:.4%}), "
+                f"Largest channel difference {self.max_channel_difference}"
             )
         ]
         if self.diff_image is not None:
-            parts.append(f"差异图：{self.diff_image}")
-        return "；".join(parts)
+            parts.append(f"Difference image: {self.diff_image}")
+        return ". ".join(parts)
 
 
 def compare_png(
@@ -79,9 +79,9 @@ def compare_png(
         right = actual_image.convert("RGB")
         if left.size != right.size:
             raise VerificationError(
-                f"{label}：图像尺寸不一致 — "
-                f"预览 {left.size}\uff0c导出 {right.size}\u3002"
-                "尺寸不同通常意味着图页结构改变，而不只是渲染差异。"
+                f"{label}: Image dimensions differ — "
+                f"Preview {left.size}, export {right.size}. "
+                "Mismatched sizes may indicate a page structure change. Check layout and rendering."
             )
 
         total_pixels = left.width * left.height
@@ -165,7 +165,7 @@ def export_graph_pngs(
     exported: dict[str, Path] = {}
     graphs = list(session.backend.pages("g"))
     if not graphs:
-        raise OriginSessionError("当前工程没有可导出的图页")
+        raise OriginSessionError("No exportable graph pages")
 
     used_stems: set[str] = set()
     for index, graph in enumerate(graphs, start=1):
@@ -185,7 +185,7 @@ def export_graph_pngs(
 
         saved = graph.save_fig(str(out_path.resolve()), type="png", width=width_px)
         if not saved:
-            raise OriginSessionError(f"图页导出 PNG 失败：{label}")
+            raise OriginSessionError(f"Graph page export PNG Failed: {label}")
         saved_path = Path(saved)
         _flatten_rgba_to_rgb(saved_path)
         exported[label] = saved_path
@@ -220,13 +220,13 @@ def verify_project_roundtrip(
             continue
         pairs[label] = (preview, actual)
     if missing:
-        raise VerificationError("重开后缺少图页，无法校验：" + "、".join(missing))
+        raise VerificationError("Missing pages after reopening, Cannot verify: " + ", ".join(missing))
     extra = sorted(set(exported_pngs) - set(preview_pngs))
     if extra:
-        raise VerificationError("重开后多出图页，无法校验：" + "、".join(extra))
+        raise VerificationError("Extra pages after reopening, Cannot verify: " + ", ".join(extra))
 
     results = verify_all(pairs, diff_dir=diff_dir)
     failures = [r.describe() for r in results.values() if not r.matches]
     if failures:
-        raise VerificationError("像素校验未通过：" + "；".join(failures))
+        raise VerificationError("Pixel comparison failed: " + ". ".join(failures))
     return results

@@ -1,6 +1,6 @@
 """``WorkbenchProfile`` — the declarative difference between the three windows.
 
-规范 §10: "Profile 里不允许出现任何 PySide6 类型，它只是数据."  Every dataclass
+standard §10: "Profile must not contain PySide6 Type, data only."  Every dataclass
 here is frozen/slots and holds only plain Python values (str, tuple, frozenset,
 callables operating on plain values) — never a Qt widget or signal.  This
 module must stay importable with no display and no ``PySide6`` on the path.
@@ -27,7 +27,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class ColumnSpec:
-    """One column of 第③步's discovery table (规范 §3.3's nine columns)."""
+    """One column of Step 3's discovery table (standard §3.3's nine columns)."""
 
     key: str
     label: str
@@ -36,12 +36,12 @@ class ColumnSpec:
 
 @dataclass(frozen=True, slots=True)
 class ParamField:
-    """One control in 第④步's parameter panel, with its own validation.
+    """One control in Step 4's parameter panel, with its own validation.
 
     ``validate`` receives the field's current value and the whole group's
-    current values (for cross-field rules like "k 最小值必须小于最大值") and
+    current values (for cross-field rules like "k Minimum must be less than maximum") and
     returns the inline error text, or ``None`` when the value is fine.  This
-    is what keeps validation entirely off modal dialogs (规范 §6).
+    is what keeps validation entirely off modal dialogs (standard §6).
     """
 
     key: str
@@ -59,7 +59,7 @@ class ParamField:
 
 @dataclass(frozen=True, slots=True)
 class ParamGroup:
-    """One ``QGroupBox`` worth of fields (规范 §3.4's per-workbench 参数组)."""
+    """One ``QGroupBox`` worth of fields (standard §3.4's per-workbench Parameter group)."""
 
     title: str
     fields: tuple[ParamField, ...]
@@ -67,7 +67,7 @@ class ParamGroup:
 
 @dataclass(frozen=True, slots=True)
 class PreviewView:
-    """One entry in 第④步's segmented view switch."""
+    """One entry in Step 4's segmented view switch."""
 
     key: str
     label: str
@@ -76,7 +76,7 @@ class PreviewView:
 
 @dataclass(frozen=True, slots=True)
 class ProductSpec:
-    """One checkbox in 第⑤步's product group (规范 §3.5).
+    """One checkbox in Step 5's product group (standard §3.5).
 
     ``enabled=False`` keeps a real, honestly-unimplemented product visible
     but disabled with ``disabled_reason`` as its tooltip — the same "no fake
@@ -92,7 +92,7 @@ class ProductSpec:
 
 @dataclass(frozen=True, slots=True)
 class ExtraTool:
-    """One entry in the 附加工具 rail footer (规范 §5).  Not wired up yet."""
+    """One entry in the Additional tools rail footer (standard §5).  Not wired up yet."""
 
     key: str
     label: str
@@ -104,12 +104,12 @@ class WorkbenchProfile:
     """Everything that distinguishes one workbench window from another."""
 
     key: str                       # "xas" | "xrd" | "pdf"
-    title: str                     # "XAS 工作台"
+    title: str                     # "XAS Workbench"
     subtitle: str
     techniques: frozenset[Technique]
-    kinds: tuple[DataKind, ...]            # 第③步认的后缀，也用于空态文案
-    columns: tuple[ColumnSpec, ...]        # 第③步九列的本技术含义
-    parameter_groups: tuple[ParamGroup, ...]   # 第④步
-    preview_views: tuple[PreviewView, ...]     # 第④步的分段按钮
-    products: tuple[ProductSpec, ...]          # 第⑤步的勾选组
-    extras: tuple[ExtraTool, ...] = ()         # 附加工具，见 §5
+    kinds: tuple[DataKind, ...]            # Step③recognized extensions, also shown in empty views
+    columns: tuple[ColumnSpec, ...]        # Step③column definitions
+    parameter_groups: tuple[ParamGroup, ...]   # Step 4
+    preview_views: tuple[PreviewView, ...]     # Step 4 selectors
+    products: tuple[ProductSpec, ...]          # Step 5 checkboxes
+    extras: tuple[ExtraTool, ...] = ()         # Additional tools, See §5

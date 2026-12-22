@@ -85,7 +85,7 @@ class TestBaselineCharacterization:
         result = PreviewResult(figure, DataKind.GR, curve_count=1)
 
         pane.show_result(result, "publication")
-        pane._show_empty("空状态")
+        pane._show_empty("Empty state")
 
         assert pane.result is None
         assert not pane.save_button.isEnabled()
@@ -234,7 +234,7 @@ class TestPdfPlotPanel:
 
         assert panel.visual_state is PdfPlotVisualState.EMPTY
         assert button is not None and not button.isEnabled()
-        assert status is not None and "未选择" in status.text()
+        assert status is not None and "Not selected" in status.text()
 
     def test_payload_routes_q_and_r_curves_to_separate_canvases(self, panel, qapp):
         """Given mixed Q/r payload; When selected; Then each region draws its own axis."""
@@ -263,7 +263,7 @@ class TestPdfPlotPanel:
         label = panel.warning_label
         assert label.maximumHeight() <= 40
         assert "\n" not in label.text()
-        assert "30 条警告" in label.text()
+        assert "30 warnings" in label.text()
         assert "warning 29" in label.toolTip()
 
     def test_stack_mode_offsets_without_mutating_payload(self, panel, qapp):
@@ -337,7 +337,7 @@ class TestPdfPlotPanel:
         panel.set_selected_payload(_payload(warning="   "))
 
         assert panel.visual_state is PdfPlotVisualState.PARTIAL_WARNING
-        assert "警告内容为空" in panel.warning_text
+        assert "Empty warning" in panel.warning_text
 
     def test_controls_have_stable_names_and_accessible_labels(self, panel):
         """Given tests and keyboard tools; When locating controls; Then names are stable."""

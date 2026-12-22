@@ -32,12 +32,12 @@ class TestIdentical:
         compare_png(
             png(tmp_path / "a.png"), png(tmp_path / "b.png"), diff_image=diff
         )
-        assert not diff.exists(), "成功时不应留下差异图，否则目录会误导人"
+        assert not diff.exists(), "A successful run must not leave a difference image, Keep the folder unambiguous"
 
     def test_label_defaults_to_the_expected_stem(self, tmp_path):
         result = compare_png(png(tmp_path / "gr.png"), png(tmp_path / "b.png"))
         assert result.label == "gr"
-        assert "像素完全一致" in result.describe()
+        assert "Pixel match" in result.describe()
 
 
 class TestDifferences:
@@ -84,14 +84,14 @@ class TestDifferences:
             label="G(r)",
         )
         text = result.describe()
-        assert "G(r)" in text and "个像素不同" in text
+        assert "G(r)" in text and "pixels differ" in text
 
 
 class TestStructuralMismatch:
     def test_different_sizes_are_a_structural_error(self, tmp_path):
         a = png(tmp_path / "a.png", size=(40, 30))
         b = png(tmp_path / "b.png", size=(41, 30))
-        with pytest.raises(VerificationError, match="图像尺寸不一致"):
+        with pytest.raises(VerificationError, match="Image dimensions differ"):
             compare_png(a, b)
 
 

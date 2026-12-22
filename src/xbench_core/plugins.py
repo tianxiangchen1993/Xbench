@@ -43,8 +43,8 @@ class PluginResult:
 
     def describe(self) -> str:
         if self.ok:
-            return f"插件 {self.name}：已加载"
-        return f"插件 {self.name} 加载失败：{self.error}"
+            return f"Plugin {self.name}: Loaded"
+        return f"Plugin {self.name} Load failed: {self.error}"
 
 
 _LOADED: dict[str, PluginResult] = {}

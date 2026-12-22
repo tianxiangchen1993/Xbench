@@ -19,7 +19,7 @@ class TestKindForPath:
     @pytest.mark.parametrize(
         ("name", "kind"),
         [
-            # Group GJJ (total scattering)
+            # ExampleBatch (total scattering)
             ("FePtO-260-qmax15.gr", DataKind.GR),
             ("FePtO-260-qmax15.lorch.gr", DataKind.GR_LORCH),
             ("FePtO-260-qmax15.sq", DataKind.SQ),
@@ -27,7 +27,7 @@ class TestKindForPath:
             ("FePtO-260-qmax15.iq", DataKind.IQ),
             ("FePtO-260.xye", DataKind.XYE),
             ("FePtO-260-qmax20_x-ray_pdf_fit.fgr", DataKind.FGR),
-            # CSYG (TOPAS)
+            # Example (TOPAS)
             ("Li100_final_X_Yobs.xy", DataKind.XY_PROFILE),
             ("Li100_XRD_Li2MnO3_hklm_d_Th2_Ip.txt", DataKind.HKL_TICKS),
             # XAFS
@@ -161,7 +161,7 @@ class TestIdentityTable:
 
     @pytest.mark.parametrize("bad", ["no equals sign", "=empty source", "empty target="])
     def test_malformed_lines_name_the_line(self, bad):
-        with pytest.raises(ValueError, match="第 1 行"):
+        with pytest.raises(ValueError, match="Step 1 row"):
             parse_identity_mapping(bad)
 
 

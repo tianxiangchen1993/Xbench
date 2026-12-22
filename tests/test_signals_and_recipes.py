@@ -203,7 +203,7 @@ class TestRecipes:
         recipe = Recipe(
             steps=(RecipeStep("crop", {"start": 1, "stop": 10}, "1"),
                    RecipeStep("normalize", {"method": "minmax"})),
-            name="demo", description="从 1 到 10 Å",
+            name="demo", description="From 1 to 10 Å",
         )
         loaded = Recipe.load(recipe.save(tmp_path / f"demo{suffix}"))
         assert loaded == recipe

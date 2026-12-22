@@ -1,4 +1,4 @@
-"""The export contract shared by every workbench (规范 §7): atomic writes and
+"""The export contract shared by every workbench (standard §7): atomic writes and
 ``manifest.csv``.
 
 ``available_output()``/``transactional_save()`` stay in :mod:`xbench_origin.session`
@@ -45,7 +45,7 @@ def atomic_write(destination: Path, writer: Callable[[Path], None]) -> Path:
 
 @dataclass(frozen=True, slots=True)
 class ManifestRow:
-    """One product's provenance, as 规范 §3.2 / §7.6 requires it be recorded."""
+    """One product's provenance, as standard §3.2 / §7.6 requires it be recorded."""
 
     product_path: Path
     source_paths: tuple[Path, ...]
@@ -61,7 +61,7 @@ MANIFEST_HEADER: tuple[str, ...] = (
 def append_manifest(manifest_path: Path, rows: Sequence[ManifestRow]) -> Path:
     """Append rows to ``manifest.csv``, writing the header only if it is new.
 
-    Appending (not rewriting) is what lets 第⑤步's "再导出一次" keep every past
+    Appending (not rewriting) is what lets Step 5's "Export again" keep every past
     export's provenance instead of only the most recent one.
     """
     manifest_path = Path(manifest_path)

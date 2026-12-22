@@ -1,0 +1,15 @@
+{
+  "potential_reference": null,
+  "reaction": null,
+  "electrolyte": null,
+  "pH": null,
+  "temperature_K": null,
+  "electrode_area_cm2": null,
+  "sample_metadata": {},
+  "cp_current_unit_confirmed": false,
+  "ir_correction_status": "unknown",
+  "lsv_probe_potentials_V": [0.6, 0.7, 0.8, 0.9],
+  "cp_target_fraction": 0.99,
+  "cv_plot_last_cycles": 1,
+  "plot_dpi": 300
+}

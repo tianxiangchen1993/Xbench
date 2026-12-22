@@ -87,9 +87,9 @@ class OriginService:
         with _ACTIVE_LOCK:
             if _ACTIVE is not None:
                 raise OriginConcurrencyError(
-                    "已有一个 OriginService 在运行。Origin COM 是单实例的，"
-                    "第二个会话会与第一个互相破坏工程；"
-                    "请复用现有服务，或先关闭它。"
+                    "An existing OriginService is running.Origin COM uses a single instance, "
+                    "Two sessions can interfere with each other. "
+                    "Reuse the existing service, or close it first."
                 )
             _ACTIVE = self
 
@@ -127,7 +127,7 @@ class OriginService:
         if self._session_error is not None:
             raise self._session_error
         if self._session is None:
-            raise RuntimeError("Origin 会话尚未建立")
+            raise RuntimeError("Origin No session established")
         return self._session
 
     # ---- public API -----------------------------------------------------
@@ -143,7 +143,7 @@ class OriginService:
     def run(self, job: Callable[[OriginSession], T]) -> Future[T]:
         """Queue ``job`` and return its future.  Jobs run in submission order."""
         if self._shutdown:
-            raise RuntimeError("OriginService 已关闭，无法再提交任务")
+            raise RuntimeError("OriginService Closed, Cannot submit more jobs")
 
         def _wrapped() -> T:
             return job(self._session_or_raise())

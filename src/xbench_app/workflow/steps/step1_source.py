@@ -1,6 +1,6 @@
-"""① 数据文件夹 — 规范 §3.1.
+"""① Data folder — standard §3.1.
 
-Deliberately does not scan.  Scanning is 第③步's primary action because it can
+Deliberately does not scan.  Scanning is Step 3's primary action because it can
 be slow and the user may still want to change the output folder first.
 """
 
@@ -25,10 +25,10 @@ __all__ = ["Step1Source"]
 
 
 class Step1Source(QWidget):
-    """Folder picker + recent-5 + inline validation (规范 §3.1's 完成判据)."""
+    """Folder picker + recent-5 + inline validation (standard §3.1's Completion criteria)."""
 
     folder_changed = Signal(str)
-    #: Fired on blur (or after 浏览…/最近使用), not per keystroke — the shell
+    #: Fired on blur (or after Browse…/Recent folders), not per keystroke — the shell
     #: runs its suffix check here, not on every character typed.
     folder_committed = Signal(str)
     recent_picked = Signal(str)
@@ -43,8 +43,8 @@ class Step1Source(QWidget):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
-        layout.addWidget(_title("① 数据文件夹"))
-        hint = QLabel(f"存放已处理数据的目录。认得的后缀：{self._suffix_hint()}")
+        layout.addWidget(_title("① Data folder"))
+        hint = QLabel(f"Folder with processed data.supported extensions: {self._suffix_hint()}")
         hint.setObjectName("Hint")
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -52,14 +52,13 @@ class Step1Source(QWidget):
         row = QHBoxLayout()
         row.setSpacing(8)
         self.folder_edit = QLineEdit()
-        self.folder_edit.setPlaceholderText("选择或粘贴数据目录路径")
+        self.folder_edit.setPlaceholderText("Select or paste a data directory")
         self.folder_edit.textChanged.connect(self.folder_changed)
         self.folder_edit.editingFinished.connect(
             lambda: self.folder_committed.emit(self.folder_text())
         )
         row.addWidget(self.folder_edit, 1)
-        # 规范 §3.1：第①步的主按钮就是"选择文件夹…"，永远可用。
-        self.browse_button = QPushButton("选择文件夹…")
+        self.browse_button = QPushButton("Choose folder…")
         self.browse_button.setProperty("primary", True)
         self.browse_button.clicked.connect(self._browse)
         row.addWidget(self.browse_button)
@@ -69,10 +68,10 @@ class Step1Source(QWidget):
         self.validation_label.setWordWrap(True)
         layout.addWidget(self.validation_label)
 
-        layout.addWidget(_title("最近使用"))
+        layout.addWidget(_title("Recent folders"))
         self.recent_row = QHBoxLayout()
         self.recent_row.setSpacing(8)
-        self._recent_empty = QLabel("（暂无）")
+        self._recent_empty = QLabel(" (None yet)")
         self._recent_empty.setObjectName("Hint")
         self.recent_row.addWidget(self._recent_empty)
         self.recent_row.addStretch(1)
@@ -83,7 +82,7 @@ class Step1Source(QWidget):
         return "  ".join(f".{kind.value}" for kind in self.profile.kinds)
 
     def _browse(self) -> None:  # pragma: no cover - needs a real dialog
-        chosen = QFileDialog.getExistingDirectory(self, "选择数据目录")
+        chosen = QFileDialog.getExistingDirectory(self, "Choose data directory")
         if chosen:
             self.folder_edit.setText(chosen)
             self.folder_committed.emit(chosen)
@@ -109,7 +108,7 @@ class Step1Source(QWidget):
             if item.widget():
                 item.widget().deleteLater()
         if not folders:
-            empty = QLabel("（暂无）")
+            empty = QLabel(" (None yet)")
             empty.setObjectName("Hint")
             self.recent_row.addWidget(empty)
         else:

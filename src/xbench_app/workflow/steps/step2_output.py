@@ -1,6 +1,6 @@
-"""② 输出文件夹 — 规范 §3.2.
+"""② Output folder — standard §3.2.
 
-The output folder auto-prefills from the data folder the moment 第①步 has one,
+The output folder auto-prefills from the data folder the moment Step 1 has one,
 so it never blocks someone who just wants to look at a figure.
 """
 
@@ -39,16 +39,15 @@ class Step2Output(QWidget):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
-        layout.addWidget(_title("② 输出文件夹"))
+        layout.addWidget(_title("② Output folder"))
 
         row = QHBoxLayout()
         row.setSpacing(8)
         self.folder_edit = QLineEdit()
-        self.folder_edit.setPlaceholderText("默认是数据文件夹旁边的 XBench-输出")
+        self.folder_edit.setPlaceholderText("Default folder next to the data folder XBench-Output")
         self.folder_edit.textChanged.connect(self.folder_changed)
         row.addWidget(self.folder_edit, 1)
-        # 规范 §3.2：第②步的主按钮就是"选择文件夹…"，永远可用。
-        self.browse_button = QPushButton("选择文件夹…")
+        self.browse_button = QPushButton("Choose folder…")
         self.browse_button.setProperty("primary", True)
         self.browse_button.clicked.connect(self._browse)
         row.addWidget(self.browse_button)
@@ -66,10 +65,10 @@ class Step2Output(QWidget):
         layout.addWidget(self.suggestion_button)
         self._suggestion = ""
 
-        self.open_after_export = QCheckBox("导出后打开该文件夹")
+        self.open_after_export = QCheckBox("Open folder after export")
         layout.addWidget(self.open_after_export)
 
-        layout.addWidget(_title("产物目录树预览"))
+        layout.addWidget(_title("Output directory preview"))
         preview = QLabel(self._tree_text())
         preview.setObjectName("ActivityLog")
         preview.setStyleSheet(
@@ -81,17 +80,17 @@ class Step2Output(QWidget):
     def _tree_text(self) -> str:
         key = self.profile.key.upper()
         return (
-            f"<输出文件夹>/\n"
+            f"<Output folder>/\n"
             f"  {key}/\n"
-            f"    figures/      <样品>_<数据类型>.png\n"
-            f"    origin/       {key}_<日期>.opju\n"
-            f"    tables/       <样品>_<数据类型>.csv\n"
+            f"    figures/      <Sample>_<Data type>.png\n"
+            f"    origin/       {key}_<Date>.opju\n"
+            f"    tables/       <Sample>_<Data type>.csv\n"
             f"    reports/      {key}_report.docx / .pptx / .pdf / .html\n"
-            f"    manifest.csv  这一次导出的全部产物、来源文件、参数、SHA-256"
+            f"    manifest.csv  All outputs for this run, Source files, Parameters, SHA-256"
         )
 
     def _browse(self) -> None:  # pragma: no cover - needs a real dialog
-        chosen = QFileDialog.getExistingDirectory(self, "选择输出目录")
+        chosen = QFileDialog.getExistingDirectory(self, "Select output directory")
         if chosen:
             self.folder_edit.setText(chosen)
 
@@ -115,7 +114,7 @@ class Step2Output(QWidget):
         self._suggestion = suggestion
         self.suggestion_button.setVisible(bool(suggestion))
         if suggestion:
-            self.suggestion_button.setText(f"改用建议路径：{suggestion}")
+            self.suggestion_button.setText(f"Use suggested path: {suggestion}")
 
     def set_busy(self, busy: bool) -> None:
         self.folder_edit.setEnabled(not busy)

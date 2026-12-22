@@ -1,7 +1,7 @@
 """What XBench does when a legacy tool refuses to start.
 
 These come from a real session on the group's Windows machine, where both
-「依赖安装失败」and「打开失败」appeared with nothing on screen saying why.  The
+“Dependency installation failed”and“Open failed”appeared with nothing on screen saying why.  The
 causes turned out to be findable — but only because the install transcript
 happened to be written to a file.  The launch path had no such file, so the
 console carrying the traceback closed with the process and the failure was
@@ -47,13 +47,13 @@ def launcher(qapp):
 
 
 class TestUvMustCopyNotHardlink:
-    """OneDrive's cloud-files driver refuses hardlinks; uv defaults to them.
+    """cloud storage's cloud-files driver refuses hardlinks; uv defaults to them.
 
     The real failure, mid-way through installing customtkinter::
 
         failed to hardlink file from ...\\venv\\Lib\\site-packages\\customtkinter
         \\assets\\fonts\\CustomTkinter_shapes_font.otf to ...\\uv\\cache\\...
-        无法对具有不兼容硬链接的文件执行云操作。 (os error 396)
+        Cloud operation blocked by incompatible hard links. (os error 396)
 
     uv prints the fix in its own warning.  Asking for it up front costs a
     little disk and removes the failure mode.
@@ -115,8 +115,8 @@ class TestEnsurepipIsFollowedByARetry:
         qapp.processEvents()
 
         installs = [c for c in calls if "install" in c]
-        assert bootstrapped, "看到 No module named pip 时必须引导 pip"
-        assert len(installs) >= 2, "引导之后必须真的重试一次安装"
+        assert bootstrapped, "When receiving No module named pip suggest pip"
+        assert len(installs) >= 2, "Retry the installation once"
 
 
 class TestALaunchThatDiesIsReported:
@@ -138,7 +138,7 @@ class TestALaunchThatDiesIsReported:
             [sys.executable, "-c", "import time; time.sleep(30)"], log_path=log
         )
         try:
-            assert launcher._check_launch("xafs", "XAS 工作台", process, log) is False
+            assert launcher._check_launch("xafs", "XAS Workbench", process, log) is False
             assert not launcher.detail_label.isVisible()
         finally:
             process.kill()
@@ -155,12 +155,12 @@ class TestALaunchThatDiesIsReported:
             log_path=log,
         )
         assert process.wait(timeout=30) != 0
-        assert launcher._check_launch("xafs", "XAS 工作台", process, log) is True
+        assert launcher._check_launch("xafs", "XAS Workbench", process, log) is True
         assert launcher.detail_label.isVisible()
         shown = launcher.detail_label.text()
-        assert "立即退出" in shown
-        assert "customtkinter" in shown, "必须显示工具自己报的原因，而不只是退出码"
-        assert str(log) in shown, "必须给出完整日志的位置"
+        assert "Immediate exit" in shown
+        assert "customtkinter" in shown, "Show application diagnostics, along with the exit code"
+        assert str(log) in shown, "Include the log path"
 
     def test_a_bat_keeps_its_own_console(self):
         """The legacy .bat prints checks that are the whole point of running it."""

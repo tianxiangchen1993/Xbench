@@ -1,6 +1,6 @@
-"""Make matplotlib render Chinese without breaking scientific symbols.
+"""Make matplotlib render Unicode without breaking scientific symbols.
 
-Sample ids and figure titles routinely contain Chinese, and matplotlib's
+Sample ids and figure titles routinely contain Unicode, and matplotlib's
 default stack has no CJK coverage, so those glyphs come out as boxes.
 
 Matplotlib selects one font for a text run and does not reliably fall back per
@@ -47,7 +47,7 @@ def configure_cjk_fonts(force: bool = False) -> str | None:
 
     Appended, not prepended: see the module docstring.  Runs at most once
     unless ``force``.  Returns the font chosen, or ``None`` when the machine
-    has none — in which case Chinese still renders as boxes, and saying so is
+    has none — in which case Unicode still renders as boxes, and saying so is
     more useful than continuing silently.
     """
     global _configured, _chosen

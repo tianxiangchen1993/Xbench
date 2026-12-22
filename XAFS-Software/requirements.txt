@@ -1,0 +1,11 @@
+pandas
+numpy
+matplotlib
+Pillow
+pyyaml
+customtkinter
+python-docx
+python-pptx
+openpyxl
+xlrd
+originpro

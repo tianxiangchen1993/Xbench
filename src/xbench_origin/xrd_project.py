@@ -177,7 +177,7 @@ def build_xrd_workbooks_and_graphs(
 def export_xrd_project(session: OriginSession, request: OriginXrdExportRequest) -> Path:
     """Create worksheets and graph pages for XRD / TOPAS data, then save safely."""
     if not request.items:
-        raise OriginSessionError("Origin 导出至少需要一个 XRD 项目")
+        raise OriginSessionError("Origin Export requires at least one XRD Project")
 
     output = available_output(request.destination)
     session.new_project()

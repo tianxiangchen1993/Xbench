@@ -146,7 +146,7 @@ def test_empty_xas_request_raises(tmp_path):
     backend = FakeXasOrigin()
     session = OriginSession(backend, adopt_existing=True)
     req = OriginXasExportRequest((), tmp_path / "empty.opju")
-    with pytest.raises(OriginSessionError, match="Origin 导出至少需要一条 XAS 曲线"):
+    with pytest.raises(OriginSessionError, match="Origin Export requires at least one XAS Curve"):
         export_xas_project(session, req)
 
 

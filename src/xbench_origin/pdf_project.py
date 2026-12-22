@@ -125,7 +125,7 @@ def build_pdf_workbooks_and_graphs(
 def export_pdf_project(session: OriginSession, request: OriginPdfExportRequest) -> Path:
     """Create worksheets and graph pages, then save without overwriting a project."""
     if not request.items:
-        raise OriginSessionError("Origin 导出至少需要一条曲线")
+        raise OriginSessionError("Origin Export requires at least one curve")
 
     output = available_output(request.destination)
     session.new_project()

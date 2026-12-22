@@ -184,9 +184,9 @@ def payload_warnings(payload: PdfPlotPayload) -> tuple[str, ...]:
     for item in payload.items:
         for warning in item.warnings:
             clean = warning.strip()
-            messages.append(f"{item.title}: {clean or '警告内容为空'}")
+            messages.append(f"{item.title}: {clean or 'Empty warning'}")
     hidden = [item.title for item in payload.items if _is_hidden(item.kind)]
-    messages.extend(f"{title}: 不是 PDF Q/r 曲线，未显示" for title in hidden)
+    messages.extend(f"{title}: is not PDF Q/r Curve, Hidden" for title in hidden)
     return tuple(messages)
 
 
@@ -206,9 +206,9 @@ def region_empty_text(region: PdfPlotRegion) -> str:
     """Human-readable empty text for one region."""
     match region:
         case PdfPlotRegion.Q:
-            return "未选择 I(Q)、S(Q) 或 F(Q)"
+            return "Not selected I(Q), S(Q) or F(Q)"
         case PdfPlotRegion.R:
-            return "未选择 G(r)、Lorch G(r) 或 FGR"
+            return "Not selected G(r), Lorch G(r) or FGR"
         case unreachable:
             assert_never(unreachable)
 

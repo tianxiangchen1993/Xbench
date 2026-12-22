@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific data viewer - Standalone</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+    <script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
+    <!-- MathJax for formula rendering -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'local'
+            }
+        };
+    </script>
+    <style>
+        :root {
+            /* Modern Color Palette */
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --dark-bg: #1a1d2e;
+            --card-bg: #ffffff;
+            --sidebar-bg: #f8f9fa;
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.15);
+            --accent-blue: #4299e1;
+            --accent-purple: #9f7aea;
+            --accent-pink: #ed64a6;
+            --accent-green: #48bb78;
+            --accent-orange: #ed8936;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom right, #f7fafc, #edf2f7);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Header Section */
+        .header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Control Panel */
+        .control-panel {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            margin: 1rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+        }
+
+        #dropZone {
+            border: 3px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #dropZone::before {
+            content: '📁';
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 0.5rem;
+            opacity: 0.6;
+        }
+
+        #dropZone:hover {
+            border-color: var(--accent-blue);
+            background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        #dropZone.dragover {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-color: var(--accent-blue);
+            transform: scale(1.02);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Button Styles */
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            align-items: center;
+        }
+
+        button {
+            padding: 0.625rem 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: var(--accent-blue) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-danger {
+            background: #f56565 !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-pptx {
+            background: linear-gradient(135deg, #d24726 0%, #e85d3d 100%) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-word {
+            background: linear-gradient(135deg, #2b579a 0%, #3b6bb3 100%) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-success {
+            background: var(--accent-green) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-info {
+            background: var(--accent-blue) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-report {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        /* Mode Selector */
+        .mode-selector {
+            display: inline-flex;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: var(--sidebar-bg);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .mode-selector label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-right: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Input Group */
+        .input-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--sidebar-bg);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .input-group label {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .input-group input {
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            width: 100px;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        /* Main Layout - Two Column */
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            min-height: calc(100vh - 250px);
+        }
+
+        .left-panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            overflow-y: auto;
+            max-height: calc(100vh - 270px);
+        }
+
+        .right-panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            overflow-y: auto;
+            max-height: calc(100vh - 270px);
+        }
+
+        .panel-header {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-header::before {
+            content: '';
+            width: 4px;
+            height: 1.5rem;
+            background: var(--primary-gradient);
+            border-radius: 2px;
+        }
+
+        /* Chart Containers */
+        .chart-section {
+            margin-bottom: 2rem;
+        }
+
+        .chart-wrapper {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .chart-wrapper:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        #plot {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        #gr-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        #gr-zoom-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        #gr-history-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .gr-zoom-item {
+            width: 100%;
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Status Message */
+        #status-message {
+            padding: 1rem 1.5rem;
+            margin: 1rem;
+            border-radius: 8px;
+            display: none;
+            font-weight: 500;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #status-message.success {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        #status-message.error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        #status-message.loading {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        #status-message.info {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        #fileInput {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1400px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+
+            .right-panel {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.25rem;
+            }
+
+            .control-panel {
+                padding: 1rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .mode-selector,
+            .input-group {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .main-container {
+                padding: 0.5rem;
+                gap: 0.5rem;
+            }
+
+            .left-panel,
+            .right-panel {
+                padding: 1rem;
+            }
+        }
+
+        /* Scrollbar Styling */
+        .left-panel::-webkit-scrollbar,
+        .right-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .left-panel::-webkit-scrollbar-track,
+        .right-panel::-webkit-scrollbar-track {
+            background: var(--sidebar-bg);
+            border-radius: 4px;
+        }
+
+        .left-panel::-webkit-scrollbar-thumb,
+        .right-panel::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        .left-panel::-webkit-scrollbar-thumb:hover,
+        .right-panel::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* Loading Animation */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .loading {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>🔬 Scientific data viewer</h1>
+    </div>
+
+    <div id="status-message"></div>
+
+    <div class="control-panel">
+        <input type="file" id="fileInput" multiple accept=".xy,.xye,.iq,.sq,.fq,.gr,.fgr" />
+        <div id="dropZone">
+            <strong>Drop files here, or click to upload</strong>
+            <div style="margin-top: 0.5rem; font-size: 0.875rem;">Supported formats: .xy / .xye / .iq / .sq / .fq / .gr / .fgr</div>
+        </div>
+
+        <div class="button-group">
+            <button onclick="clearAll()" class="btn-danger">🗑️ Clear canvas</button>
+            <button onclick="exportToPPTX()" class="btn-pptx">📊 Export PPTX</button>
+            <button onclick="exportToWord()" class="btn-word">📄 Export Word</button>
+            <button onclick="exportToHTMLReport()" class="btn-report">📋 Export HTML Report</button>
+
+            <div class="mode-selector">
+                <label>Display mode: </label>
+                <button onclick="setDisplayMode('overlay')" class="btn-success">Overlay (Overlay)</button>
+                <button onclick="setDisplayMode('stack')" class="btn-info">Stack (Stack)</button>
+            </div>
+
+            <div class="input-group">
+                <label for="xMin">rmin:</label>
+                <input type="number" id="xMin" placeholder="rmin" />
+                <label for="xMax">rmax:</label>
+                <input type="number" id="xMax" placeholder="rmax" />
+                <button onclick="zoomGrCustom()" class="btn-primary">Generate Gr Zoom</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Left Panel: Standard Charts (XY, IQ, SQ, FQ) -->
+        <div class="left-panel">
+            <div class="panel-header">📈 Reference data charts</div>
+            <div id="plot"></div>
+        </div>
+
+        <!-- Right Panel: G(r) Charts -->
+        <div class="right-panel">
+            <div class="panel-header">🎯 G(r) Data analysis</div>
+            <div id="gr-container">
+                <div id="gr-original"></div>
+                <div id="gr-zoom-container">
+                    <div id="gr-current-zoom"></div>
+                </div>
+                <div id="gr-history-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ CONFIG ============
+        const CONFIG = {
+            CHART_TITLES: {
+                xy: 'XY Data',
+                xye: 'XYE Data',
+                iq: 'I(Q)',
+                sq: 'S(Q)',
+                fq: 'F(Q)',
+                gr: 'G(r)',
+                fgr: 'G(r) Fitting Result'
+            },
+            AXIS_LABELS: {
+                xy: { x: '2θ (°)', y: 'Intensity (a.u.)' },
+                xye: { x: '2θ (°)', y: 'Intensity (a.u.)' },
+                iq: { x: 'Q (Å⁻¹)', y: 'I(Q)' },
+                sq: { x: 'Q (Å⁻¹)', y: 'S(Q)' },
+                fq: { x: 'Q (Å⁻¹)', y: 'F(Q)' },
+                gr: { x: 'r (Å)', y: 'G(r)' },
+                fgr: { x: 'r (Å)', y: 'G(r)' }
+            },
+            COLORS: [
+                '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+                '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'
+            ]
+        };
+
+        // ============ DATA STORE ============
+        const DataStore = {
+            traces: [],
+            displayMode: 'overlay',
+            zoomCount: 0,
+
+            getTraces() { return this.traces; },
+            setTraces(traces) { this.traces = traces; },
+            addTrace(trace) { this.traces.push(trace); },
+            clearTraces() { this.traces = []; },
+            getDisplayMode() { return this.displayMode; },
+            setDisplayMode(mode) { this.displayMode = mode; },
+            getZoomCount() { return this.zoomCount; },
+            incrementZoomCount() { this.zoomCount++; }
+        };
+
+        // ============ STATUS ============
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status-message');
+            if (!statusDiv) return;
+
+            statusDiv.textContent = message;
+            statusDiv.className = type;
+            statusDiv.style.display = 'block';
+
+            if (type === 'success' || type === 'info') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // ============ FILE PARSER ============
+        function parseFile(content, filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+
+            const qmaxMatch = filename.match(/qmax\s*[\[\-_]?(\d+\.?\d*)/i);
+            const qmax = qmaxMatch ? parseFloat(qmaxMatch[1]) : 0;
+
+            const lines = content.split('\n').filter(line => {
+                const trimmed = line.trim();
+                return trimmed && !trimmed.startsWith('#') && !trimmed.startsWith(';');
+            });
+
+            const x = [];
+            const y = [];
+
+            for (const line of lines) {
+                const parts = line.trim().split(/\s+/);
+                if (parts.length >= 2) {
+                    const xVal = parseFloat(parts[0]);
+                    const yVal = parseFloat(parts[1]);
+                    if (!isNaN(xVal) && !isNaN(yVal)) {
+                        x.push(xVal);
+                        y.push(yVal);
+                    }
+                }
+            }
+
+            if (x.length === 0) {
+                console.warn('No valid data found in file:', filename);
+                return null;
+            }
+
+            return {
+                x, y,
+                name: filename.replace(/\.[^/.]+$/, ""),
+                ext, qmax,
+                type: 'scatter',
+                mode: 'lines'
+            };
+        }
+
+        // ============ CHART UTILS ============
+        function createLayout(ext, overrides = {}) {
+            const baseLayout = {
+                title: CONFIG.CHART_TITLES[ext] || ext.toUpperCase(),
+                xaxis: {
+                    title: CONFIG.AXIS_LABELS[ext]?.x || 'X',
+                    showline: true,
+                    linecolor: 'black',
+                    linewidth: 2,
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: true,
+                    ticks: 'outside',
+                    mirror: true
+                },
+                yaxis: {
+                    title: CONFIG.AXIS_LABELS[ext]?.y || 'Y',
+                    showline: true,
+                    linecolor: 'black',
+                    linewidth: 2,
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: true,
+                    ticks: 'outside',
+                    mirror: true
+                },
+                showlegend: true,
+                legend: {
+                    x: 0.98,
+                    y: 0.95,
+                    xanchor: 'right',
+                    yanchor: 'top',
+                    bgcolor: 'rgba(255,255,255,0.7)',
+                    bordercolor: 'black',
+                    borderwidth: 1
+                },
+                hovermode: 'closest',
+                margin: { l: 60, r: 150, t: 60, b: 60 },
+                plot_bgcolor: '#fff',
+                paper_bgcolor: '#fff',
+                autosize: true
+            };
+
+            return { ...baseLayout, ...overrides };
+        }
+
+        function sortAndStyleData(traces) {
+            return traces.map((trace, index) => ({
+                ...trace,
+                line: { color: CONFIG.COLORS[index % CONFIG.COLORS.length], width: 2 },
+                marker: { size: 4 }
+            }));
+        }
+
+        function createReferenceLines(ext) {
+            const lines = [];
+
+            if (ext === 'gr' || ext === 'fgr') {
+                lines.push({
+                    type: 'line',
+                    x0: 0, x1: 1, xref: 'paper',
+                    y0: 0, y1: 0, yref: 'y',
+                    line: { color: 'gray', width: 1, dash: 'dash' }
+                });
+            }
+
+            if (ext === 'sq') {
+                lines.push({
+                    type: 'line',
+                    x0: 0, x1: 1, xref: 'paper',
+                    y0: 1, y1: 1, yref: 'y',
+                    line: { color: 'gray', width: 2, dash: 'dash' },
+                    layer: 'above'
+                });
+            }
+
+            if (ext === 'fq') {
+                lines.push({
+                    type: 'line',
+                    x0: 0, x1: 1, xref: 'paper',
+                    y0: 0, y1: 0, yref: 'y',
+                    line: { color: 'gray', width: 2, dash: 'dash' },
+                    layer: 'above'
+                });
+            }
+
+            return lines;
+        }
+
+        function groupTracesByExt(traces) {
+            const groups = {};
+            for (const trace of traces) {
+                const ext = trace.ext || 'xy';
+                if (!groups[ext]) groups[ext] = [];
+                groups[ext].push(trace);
+            }
+            return groups;
+        }
+
+        // ============ CHART RENDERER ============
+        function updatePlot() {
+            if (typeof Plotly === 'undefined') {
+                showStatus('Plotly Library unavailable', 'error');
+                return;
+            }
+
+            try {
+                const traces = DataStore.getTraces();
+                const groups = groupTracesByExt(traces);
+
+                clearChartContainers();
+
+                // Define the order for standard charts: IQ → SQ → FQ
+                const standardOrder = ['xye', 'xy', 'iq', 'sq', 'fq'];
+
+                // Render standard charts in specified order
+                for (const ext of standardOrder) {
+                    if (groups[ext]) {
+                        renderStandardChart(ext, groups[ext]);
+                    }
+                }
+
+                // Render G(r) and FGR charts
+                if (groups['gr']) {
+                    renderGrChart(groups['gr']);
+                }
+                if (groups['fgr']) {
+                    renderFgrCharts(groups['fgr']);
+                }
+
+                if (traces.length > 0) {
+                    showStatus(`Loaded ${traces.length} data files`, 'success');
+                }
+            } catch (error) {
+                console.error('Error updating plot:', error);
+                showStatus(`Could not update chart: ${error.message}`, 'error');
+            }
+        }
+
+        function clearChartContainers() {
+            const plotDiv = document.getElementById('plot');
+            if (plotDiv) plotDiv.innerHTML = '';
+
+            const grOriginal = document.getElementById('gr-original');
+            if (grOriginal) grOriginal.innerHTML = '';
+        }
+
+        function renderStandardChart(ext, traces) {
+            const plotDiv = document.getElementById('plot');
+            if (!plotDiv) return;
+
+            const chartDiv = document.createElement('div');
+            chartDiv.id = `plot_${ext}`;
+            chartDiv.className = 'chart-wrapper';
+            chartDiv.style.width = '100%';
+            chartDiv.style.height = '500px';
+            plotDiv.appendChild(chartDiv);
+
+            let orderedTraces = traces;
+            if (ext === 'sq' || ext === 'fq') {
+                orderedTraces = [...traces].sort((a, b) => {
+                    return (b.qmax || 0) - (a.qmax || 0);
+                });
+            }
+
+            const displayMode = DataStore.getDisplayMode();
+            if (displayMode === 'stack') {
+                const yOffsets = [];
+                let currentOffset = 0;
+
+                for (let i = 0; i < orderedTraces.length; i++) {
+                    yOffsets.push(currentOffset);
+                    if (i < orderedTraces.length - 1) {
+                        const maxY = Math.max(...orderedTraces[i].y);
+                        const minY = Math.min(...orderedTraces[i].y);
+                        currentOffset += (maxY - minY) * 1.2;
+                    }
+                }
+
+                orderedTraces = orderedTraces.map((trace, i) => ({
+                    ...trace,
+                    y: trace.y.map(val => val + yOffsets[i])
+                }));
+            }
+
+            const styledTraces = sortAndStyleData(orderedTraces);
+            let layout = createLayout(ext);
+            layout.shapes = createReferenceLines(ext);
+
+            Plotly.newPlot(chartDiv, styledTraces, layout, { responsive: true });
+        }
+
+        function renderGrChart(traces) {
+            const container = document.getElementById('gr-original');
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            const grPlotDiv = document.createElement('div');
+            grPlotDiv.id = 'gr-original-plot';
+            grPlotDiv.className = 'chart-wrapper';
+            grPlotDiv.style.width = '100%';
+            grPlotDiv.style.height = '500px';
+            container.appendChild(grPlotDiv);
+
+            const styledTraces = sortAndStyleData(traces);
+            const layout = createLayout('gr', {
+                legend: {
+                    x: 1.02,
+                    y: 1,
+                    xanchor: 'left',
+                    yanchor: 'top',
+                    bgcolor: 'rgba(255,255,255,0.7)',
+                    bordercolor: 'black',
+                    borderwidth: 1
+                }
+            });
+            layout.shapes = createReferenceLines('gr');
+
+            Plotly.newPlot(grPlotDiv, styledTraces, layout, { responsive: true });
+        }
+
+        function renderFgrCharts(traces) {
+            const container = document.getElementById('gr-original');
+            if (!container) return;
+
+            traces.forEach((trace, index) => {
+                const chartDiv = document.createElement('div');
+                chartDiv.id = `plot_fgr_${index}`;
+                chartDiv.className = 'chart-wrapper';
+                chartDiv.style.width = '100%';
+                chartDiv.style.height = '500px';
+                chartDiv.style.marginBottom = '1rem';
+                container.appendChild(chartDiv);
+
+                const layout = createLayout('fgr', {
+                    title: `G(r) Fitting Result: ${trace.name}`
+                });
+                layout.shapes = createReferenceLines('fgr');
+
+                Plotly.newPlot(chartDiv, [trace], layout, { responsive: true });
+            });
+        }
+
+        function createGrZoom(xMin, xMax) {
+            if (typeof Plotly === 'undefined') {
+                showStatus('Plotly Library unavailable', 'error');
+                return;
+            }
+
+            const traces = DataStore.getTraces();
+            const grTraces = traces.filter(t => t.ext === 'gr');
+
+            if (grTraces.length === 0) {
+                showStatus('No G(r) Interactive zoom', 'error');
+                return;
+            }
+
+            const zoomedTraces = grTraces.map(trace => {
+                const indices = trace.x
+                    .map((val, idx) => (val >= xMin && val <= xMax ? idx : -1))
+                    .filter(i => i !== -1);
+
+                return {
+                    ...trace,
+                    x: indices.map(i => trace.x[i]),
+                    y: indices.map(i => trace.y[i]),
+                    name: trace.name
+                };
+            });
+
+            const styledTraces = sortAndStyleData(zoomedTraces);
+
+            DataStore.incrementZoomCount();
+            const zoomIndex = DataStore.getZoomCount();
+
+            const currentZoomDiv = document.getElementById('gr-current-zoom');
+            if (currentZoomDiv) {
+                currentZoomDiv.innerHTML = '';
+
+                const zoomDiv = document.createElement('div');
+                zoomDiv.id = `gr-zoom-current`;
+                zoomDiv.className = 'chart-wrapper';
+                zoomDiv.style.width = '100%';
+                zoomDiv.style.height = '500px';
+                currentZoomDiv.appendChild(zoomDiv);
+
+                const layout = createLayout('gr', {
+                    title: `G(r)  (r: ${xMin} - ${xMax} Å)`,
+                    xaxis: {
+                        range: [xMin, xMax],
+                        title: 'r (Å)',
+                        showline: true,
+                        linecolor: 'black',
+                        linewidth: 2,
+                        showgrid: false,
+                        zeroline: false,
+                        showticklabels: true,
+                        ticks: 'outside',
+                        mirror: true
+                    },
+                    yaxis: {
+                        title: 'G(r)',
+                        showline: true,
+                        linecolor: 'black',
+                        linewidth: 2,
+                        showgrid: false,
+                        zeroline: false,
+                        showticklabels: true,
+                        ticks: 'outside',
+                        mirror: true
+                    },
+                    legend: {
+                        x: 1.02,
+                        y: 1,
+                        xanchor: 'left',
+                        yanchor: 'top',
+                        bgcolor: 'rgba(255,255,255,0.7)',
+                        bordercolor: 'black',
+                        borderwidth: 1
+                    }
+                });
+                layout.shapes = createReferenceLines('gr');
+
+                Plotly.newPlot(zoomDiv, styledTraces, layout, { responsive: true });
+            }
+
+            const historyContainer = document.getElementById('gr-history-container');
+            if (historyContainer) {
+                const historyDiv = document.createElement('div');
+                historyDiv.id = `gr-zoom-${zoomIndex}`;
+                historyDiv.className = 'gr-zoom-item';
+                historyDiv.style.width = '100%';
+                historyDiv.style.height = '400px';
+
+                const historyLayout = createLayout('gr', {
+                    title: ` ${zoomIndex}: r = ${xMin} - ${xMax} Å`,
+                    xaxis: {
+                        range: [xMin, xMax],
+                        title: 'r (Å)',
+                        showline: true,
+                        linecolor: 'black',
+                        linewidth: 2,
+                        showgrid: false,
+                        zeroline: false,
+                        showticklabels: true,
+                        ticks: 'outside',
+                        mirror: true
+                    },
+                    yaxis: {
+                        title: 'G(r)',
+                        showline: true,
+                        linecolor: 'black',
+                        linewidth: 2,
+                        showgrid: false,
+                        zeroline: false,
+                        showticklabels: true,
+                        ticks: 'outside',
+                        mirror: true
+                    },
+                    legend: {
+                        x: 1.02,
+                        y: 1,
+                        xanchor: 'left',
+                        yanchor: 'top',
+                        bgcolor: 'rgba(255,255,255,0.7)',
+                        bordercolor: 'black',
+                        borderwidth: 1
+                    }
+                });
+                historyLayout.shapes = createReferenceLines('gr');
+
+                Plotly.newPlot(historyDiv, styledTraces, historyLayout, { responsive: true });
+                historyContainer.appendChild(historyDiv);
+            }
+
+            showStatus(`Generated G(r) Zoom view (r: ${xMin} - ${xMax} Å)`, 'success');
+        }
+
+        // ============ UI HANDLERS ============
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+
+            showStatus('Loading file...', 'loading');
+
+            try {
+                for (const file of files) {
+                    const content = await readFileAsText(file);
+                    const trace = parseFile(content, file.name);
+
+                    if (trace) {
+                        DataStore.addTrace(trace);
+                    }
+                }
+
+                updatePlot();
+            } catch (error) {
+                console.error('Error processing files:', error);
+                showStatus(`File processing error: ${error.message}`, 'error');
+            }
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        function clearAll() {
+            DataStore.clearTraces();
+            DataStore.zoomCount = 0;
+
+            const plotDiv = document.getElementById('plot');
+            if (plotDiv) plotDiv.innerHTML = '';
+
+            const grOriginal = document.getElementById('gr-original');
+            if (grOriginal) grOriginal.innerHTML = '';
+
+            const grCurrentZoom = document.getElementById('gr-current-zoom');
+            if (grCurrentZoom) grCurrentZoom.innerHTML = '';
+
+            const grHistory = document.getElementById('gr-history-container');
+            if (grHistory) grHistory.innerHTML = '';
+
+            showStatus('All data cleared', 'info');
+        }
+
+        function setDisplayMode(mode) {
+            DataStore.setDisplayMode(mode);
+            updatePlot();
+        }
+
+        function zoomGrCustom() {
+            const xMin = parseFloat(document.getElementById('xMin').value);
+            const xMax = parseFloat(document.getElementById('xMax').value);
+
+            if (isNaN(xMin) || isNaN(xMax)) {
+                showStatus('Enter a valid rmin and rmax values', 'error');
+                return;
+            }
+
+            if (xMin >= xMax) {
+                showStatus('rmin must be less than rmax', 'error');
+                return;
+            }
+
+            createGrZoom(xMin, xMax);
+        }
+
+        // ============ EXPORT HANDLERS ============
+        async function exportToPPTX() {
+            showStatus('Generating PPTX...', 'loading');
+
+            try {
+                const pptx = new PptxGenJS();
+                const now = new Date();
+                const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+
+                const orderNum = prompt("Enter a sample ID (Order Number):", "") || "";
+
+                // Slide 1: Title Page
+                let slide1 = pptx.addSlide();
+                slide1.addText("Report", { x: 0, y: 1, w: '100%', fontSize: 44, align: 'center', bold: true });
+                slide1.addText(orderNum, { x: 0, y: 2.5, w: '100%', fontSize: 32, align: 'center', underline: true });
+                slide1.addText(dateStr, { x: 0, y: 4, w: '100%', fontSize: 56, align: 'center' });
+
+                // Slide 2: Experimental Details & Processing
+                let slide2 = pptx.addSlide();
+                slide2.addText("1. Experimental details & 2. PDF data processing", { x: 0.5, y: 0.5, fontSize: 18, bold: true, color: '363636' });
+                slide2.addText("Record the sample geometry, incident energy, detector settings, calibration and data reduction parameters for this measurement.", { x: 0.5, y: 1.0, w: 9, fontSize: 12, align: 'justify' });
+                slide2.addText("The PDF (Pair Distribution Function) data obtained from the experiment were processed using PDFgetX3 software [1, 2, 3, 4]. To improve the accuracy of the data and reduce termination effects and high-frequency contributions, the data were further reprocessed using the Lorch correction function [4]. A Qmax-inst value of 30 Å⁻¹ was used during the processing.", { x: 0.5, y: 4.5, w: 9, fontSize: 12, align: 'justify' });
+
+                // Helper to add chart slide
+                const addChartSlide = async (title, divIds) => {
+                    let slide = pptx.addSlide();
+                    slide.addText(title, { x: 0.5, y: 0.5, fontSize: 18, bold: true, color: '363636' });
+
+                    let images = [];
+                    for (const id of divIds) {
+                        const div = document.getElementById(id);
+                        if (div) {
+                            const imgData = await Plotly.toImage(div, { format: 'png', width: 800, height: 600 });
+                            images.push(imgData);
+                        }
+                    }
+
+                    if (images.length === 1) {
+                        slide.addImage({ data: images[0], x: 1.5, y: 1.5, w: 7, h: 5 });
+                    } else if (images.length === 2) {
+                        slide.addImage({ data: images[0], x: 0.5, y: 2, w: 4.5, h: 3.5 });
+                        slide.addImage({ data: images[1], x: 5.0, y: 2, w: 4.5, h: 3.5 });
+                    } else if (images.length > 2) {
+                        // Grid for zooms
+                        let x = 0.5, y = 1.5;
+                        images.forEach((img, i) => {
+                            slide.addImage({ data: img, x: x, y: y, w: 4, h: 3 });
+                            x += 4.5;
+                            if (x > 5) { x = 0.5; y += 3.2; }
+                        });
+                    }
+                };
+
+                // Slide 3: Fig 1
+                await addChartSlide("3. Data analysis - Figure 1", ['plot_iq', 'plot_xy']);
+
+                // Slide 4: Fig 2
+                await addChartSlide("3. Data analysis - Figure 2", ['plot_sq', 'plot_fq']);
+
+                // Slide 5: Fig 3
+                await addChartSlide("3. Data analysis - Figure 3", ['gr-original-plot']);
+
+                // Slide 6: Fig 4 (Zooms)
+                const historyContainer = document.getElementById('gr-history-container');
+                if (historyContainer && historyContainer.children.length > 0) {
+                    let slide = pptx.addSlide();
+                    slide.addText("3. Data analysis - Figure 4 (Zooms)", { x: 0.5, y: 0.5, fontSize: 18, bold: true, color: '363636' });
+
+                    let x = 0.5, y = 1.5;
+                    for (let i = 0; i < historyContainer.children.length; i++) {
+                        const zoomDiv = historyContainer.children[i];
+                        const imgData = await Plotly.toImage(zoomDiv, { format: 'png', width: 600, height: 450 });
+                        slide.addImage({ data: imgData, x: x, y: y, w: 4, h: 3 });
+                        x += 4.5;
+                        if (x > 5) { x = 0.5; y += 3.2; }
+                        if (i % 4 === 3 && i < historyContainer.children.length - 1) {
+                            slide = pptx.addSlide(); // New slide if too many zooms
+                            slide.addText("3. Data analysis - Figure 4 (Zooms) cont.", { x: 0.5, y: 0.5, fontSize: 18, bold: true, color: '363636' });
+                            x = 0.5; y = 1.5;
+                        }
+                    }
+                }
+
+                // Slide 7: Ack & Refs
+                let slide7 = pptx.addSlide();
+                slide7.addText("Acknowledgement", { x: 0.5, y: 0.5, fontSize: 18, bold: true, color: '363636' });
+                slide7.addText("Add the acknowledgments appropriate to this measurement.", { x: 0.5, y: 1.0, w: 9, fontSize: 12 });
+
+                slide7.addText("References", { x: 0.5, y: 2.5, fontSize: 18, bold: true, color: '363636' });
+                slide7.addText("[1] P. F. Peterson, E. S. Božin, Th. Proffen, and S. J. L. Billinge. Improved measures of quality for atomic pair distribution functions. 36:53, 2003.\n[2] Simon J. L. Billinge and Christopher L. Farrow. Towards a robust ad-hoc data correction approach that yields reliable atomic pair distribution functions from powder diffraction data. 25:454202, 2013.\n[3] P. Juhás, T. Davis, C. L. Farrow, and S. J. L. Billinge. PDFgetX3: A rapid and highly automatable program for processing powder diffraction data into total scattering pair distribution functions. 46:560–566, 2013.\n[4] E. Lorch. Neutron diffraction by germania, silica and radiation-damaged silica glasses. 2:229–237, 1969.", { x: 0.5, y: 3.0, w: 9, fontSize: 11 });
+
+                pptx.writeFile({ fileName: `Report_${orderNum || 'Scientific'}.pptx` });
+                showStatus('PPTX Export successful', 'success');
+            } catch (error) {
+                console.error('Export error:', error);
+                showStatus(`Export failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Helper function to render LaTeX formula to image
+        async function renderLatexToImage(latex) {
+            return new Promise((resolve, reject) => {
+                try {
+                    // Create a temporary container
+                    const container = document.createElement('div');
+                    container.style.position = 'absolute';
+                    container.style.left = '-9999px';
+                    container.style.fontSize = '24px';
+                    container.innerHTML = `$$${latex}$$`;
+                    document.body.appendChild(container);
+
+                    // Wait for MathJax to render
+                    if (window.MathJax && window.MathJax.typesetPromise) {
+                        window.MathJax.typesetPromise([container]).then(() => {
+                            // Get the SVG element
+                            const svg = container.querySelector('svg');
+                            if (!svg) {
+                                document.body.removeChild(container);
+                                reject(new Error('SVG not found'));
+                                return;
+                            }
+
+                            // Get SVG dimensions
+                            const bbox = svg.getBBox();
+                            const width = Math.ceil(bbox.width + 20);
+                            const height = Math.ceil(bbox.height + 20);
+
+                            // Create canvas
+                            const canvas = document.createElement('canvas');
+                            canvas.width = width * 2; // Higher resolution
+                            canvas.height = height * 2;
+                            const ctx = canvas.getContext('2d');
+                            ctx.scale(2, 2);
+
+                            // Convert SVG to image
+                            const svgString = new XMLSerializer().serializeToString(svg);
+                            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                            const url = URL.createObjectURL(svgBlob);
+
+                            const img = new Image();
+                            img.onload = () => {
+                                ctx.fillStyle = 'white';
+                                ctx.fillRect(0, 0, width, height);
+                                ctx.drawImage(img, 10, 10);
+
+                                const pngData = canvas.toDataURL('image/png');
+                                URL.revokeObjectURL(url);
+                                document.body.removeChild(container);
+
+                                // Return base64 data and dimensions
+                                resolve({
+                                    data: pngData.split(',')[1],
+                                    width: width,
+                                    height: height
+                                });
+                            };
+                            img.onerror = () => {
+                                URL.revokeObjectURL(url);
+                                document.body.removeChild(container);
+                                reject(new Error('Failed to load image'));
+                            };
+                            img.src = url;
+                        }).catch(err => {
+                            document.body.removeChild(container);
+                            reject(err);
+                        });
+                    } else {
+                        document.body.removeChild(container);
+                        reject(new Error('MathJax not ready'));
+                    }
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+
+        async function exportToWord() {
+            showStatus('Generating Word Document...', 'loading');
+
+            try {
+                // Helper to convert base64 to Uint8Array
+                const base64ToUint8Array = (base64) => {
+                    const binaryString = window.atob(base64);
+                    const len = binaryString.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    return bytes;
+                };
+
+                // Helper to create a section title
+                const createSectionTitle = (text) => {
+                    return new docx.Paragraph({
+                        text: text,
+                        heading: docx.HeadingLevel.HEADING_2,
+                        spacing: { before: 400, after: 200 }
+                    });
+                };
+
+                // Helper to convert LaTeX to Word Image using robust DOM rendering
+                const latexToWordImage = async (latex) => {
+                    return new Promise((resolve) => {
+                        try {
+                            // Create MathJax SVG
+                            const wrapper = MathJax.tex2svg(latex, {
+                                em: 16,
+                                ex: 8,
+                                display: true
+                            });
+                            const svg = wrapper.querySelector('svg');
+
+                            // Appending to DOM to get real dimensions (Robust Fix)
+                            const tempDiv = document.createElement('div');
+                            tempDiv.style.position = 'absolute';
+                            tempDiv.style.left = '-9999px';
+                            tempDiv.style.top = '-9999px';
+                            tempDiv.style.visibility = 'hidden';
+                            tempDiv.appendChild(svg);
+                            document.body.appendChild(tempDiv);
+
+                            const rect = svg.getBoundingClientRect();
+                            const width = rect.width;
+                            const height = rect.height;
+
+                            if (width === 0 || height === 0) {
+                                console.error('SVG has 0 dimensions, falling back');
+                                document.body.removeChild(tempDiv);
+                                resolve(null);
+                                return;
+                            }
+
+                            // Explicit attributes
+                            svg.setAttribute('width', width + 'px');
+                            svg.setAttribute('height', height + 'px');
+                            if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+                            const svgString = new XMLSerializer().serializeToString(svg);
+                            document.body.removeChild(tempDiv); // Cleanup
+
+                            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                            const url = URL.createObjectURL(svgBlob);
+
+                            const img = new Image();
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                const scale = 3; // 3x resolution for Word
+                                canvas.width = Math.ceil(width * scale);
+                                canvas.height = Math.ceil(height * scale);
+
+                                const ctx = canvas.getContext('2d');
+                                ctx.fillStyle = '#FFFFFF'; // White background
+                                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                                ctx.scale(scale, scale);
+                                ctx.drawImage(img, 0, 0);
+
+                                URL.revokeObjectURL(url);
+                                const pngData = canvas.toDataURL('image/png');
+                                const binaryString = window.atob(pngData.split(',')[1]);
+                                const len = binaryString.length;
+                                const bytes = new Uint8Array(len);
+                                for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+
+                                resolve(new docx.ImageRun({
+                                    data: bytes,
+                                    transformation: {
+                                        width: width,
+                                        height: height
+                                    }
+                                }));
+                            };
+                            img.onerror = (e) => {
+                                console.error('MathJax Image Load Error', e);
+                                resolve(null);
+                            };
+                            img.src = url;
+                        } catch (e) {
+                            console.error('MathJax Render Error', e);
+                            resolve(null);
+                        }
+                    });
+                };
+
+                // Helper to create body text
+                const createBodyText = (text) => {
+                    return new docx.Paragraph({
+                        children: [new docx.TextRun({
+                            text: text,
+                            font: "Times New Roman",
+                            size: 24 // 12pt
+                        })],
+                        alignment: docx.AlignmentType.JUSTIFIED,
+                        spacing: { after: 200 }
+                    });
+                };
+
+                // Helper to create figure caption
+                const createCaption = (number, text) => {
+                    return new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: `Figure ${number}. `,
+                                bold: true,
+                                font: "Times New Roman",
+                                size: 22 // 11pt
+                            }),
+                            new docx.TextRun({
+                                text: text,
+                                font: "Times New Roman",
+                                size: 22 // 11pt
+                            })
+                        ],
+
+                        alignment: docx.AlignmentType.CENTER,
+                        spacing: { before: 100, after: 200 }
+                    });
+                };
+
+                // Helper to create note
+                const createNote = (text) => {
+                    return new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: "Note: ",
+                                bold: true,
+                                font: "Times New Roman",
+                                size: 26 // 13pt
+                            }),
+                            new docx.TextRun({
+                                text: text || " ",
+                                font: "Times New Roman",
+                                size: 26 // 13pt
+                            })
+                        ],
+                        border: {
+                            top: { style: docx.BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                            bottom: { style: docx.BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                            left: { style: docx.BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                            right: { style: docx.BorderStyle.SINGLE, size: 1, color: "DDDDDD" }
+                        },
+                        padding: { top: 100, bottom: 100, left: 100, right: 100 },
+                        spacing: { before: 200, after: 400 }
+                    });
+                };
+
+                // Helper to create formula description (Refined with MathJax Images)
+                const createFormulaDescription = async (chartType) => {
+                    const formulas = {
+                        iq: {
+                            title: 'I(Q) - Total Scattering Intensity',
+                            latex: [
+                                String.raw`I(Q) \xrightarrow{\text{corrections}} I_{coh}(Q) \xrightarrow{\text{normalization}} S(Q)`
+                            ],
+                            description: 'I(Q) is the experimentally measured total scattering intensity curve showing the total scattering intensity of the sample at different momentum transfers (Q).\n\nData Processing Workflow:\n\n1. I(Q) - Raw total intensity directly measured from experiment\n\n2. I_coh(Q) - Coherent scattering intensity obtained through corrections:\n   • Subtract incoherent scattering intensity\n   • Subtract background noise\n   • Correct for detector efficiency\n   • Correct for multiple scattering effects\n   • Apply other experimental corrections\n\n3. S(Q) - Structure factor calculated from I_coh(Q)\n   where c_i is the atomic concentration of the i-th element\n   and f_i(Q) is the atomic scattering factor\n\nKey Points:\n• I(Q) contains all scattering contributions (coherent + incoherent + background)\n• Only coherent scattering I_coh(Q) contains structural information\n• Accurate corrections are crucial for obtaining reliable S(Q)\n• Data quality directly affects subsequent PDF analysis results'
+                        },
+                        sq: {
+                            title: 'S(Q) - Structure Factor',
+                            latex: [
+                                String.raw`S(Q) = \frac{I_{coh}(Q) - \langle f^2 \rangle + \langle f \rangle^2}{\langle f \rangle^2}`,
+                                String.raw`\text{where } \langle f^n \rangle = \sum_{i} c_i f_i(Q)^n`
+                            ],
+                            description: 'S(Q) is the structure factor obtained by normalizing and correcting I(Q), reflecting the structural characteristics of the sample.\n\nFormula Components:\n• <f^2> - Average of the squared atomic form factor\n• <f>^2 - Square of the average atomic form factor\n\nImpact of Accurate Structural Composition:\n\n1. Atomic Form Factor f(Q)\n   • Describes the scattering power of a single atom\n   • For X-rays: f(Q) is related to atomic number Z and decreases with increasing Q\n   • Different elements have significantly different f(Q) values\n   • Correct f(Q) values must be selected based on actual atomic composition\n\n2. Multi-component System Processing\n   • For multi-element samples (alloys, compounds), weighted averages are required\n   • c(i) is the atomic fraction (molar ratio) of element i\n   • Incorrect composition ratios lead to S(Q) calculation errors\n\n3. Importance of Accurate Composition\n   • Chemical formula must be precise (element types and stoichiometric ratios)\n   • For partially substituted or doped samples, precise occupancy information is needed\n   • Uncertain composition leads to baseline shift, inaccurate peak intensities, and error accumulation in G(r) analysis\n\n4. Practical Recommendations\n   • Use elemental analysis (ICP, EDS) to verify sample composition\n   • Validate data processing workflow with standard samples\n   • Compare S(Q) at different Q_max values to check data consistency'
+                        },
+                        fq: {
+                            title: 'F(Q) - Reduced Structure Function',
+                            latex: [
+                                String.raw`F(Q) = Q[S(Q) - 1]`
+                            ],
+                            description: 'F(Q) is the reduced total scattering structure function used for Fourier transform to obtain G(r).\n\nFormula: F(Q) = Q multiplied by [S(Q) - 1]\n\nAdvantages:\n• F(Q) converges better in the Fourier transform compared to using S(Q) directly\n• Multiplying by Q improves the weight distribution in the high-Q region\n• Results in better numerical stability of the Fourier transform\n• Reduces truncation effects in the transformation to real space'
+                        },
+                        gr: {
+                            title: 'G(r) - Pair Distribution Function',
+                            latex: [
+                                String.raw`G(r) = \frac{2}{\pi} \int_{0}^{Q_{max}} Q[S(Q)-1]\sin(Qr)M(Q)dQ`,
+                                String.raw`\text{Lorch Window: } M(Q) = \frac{\sin(\pi Q/Q_{max})}{\pi Q/Q_{max}}`
+                            ],
+                            description: 'G(r) is the pair distribution function obtained by Fourier transform of F(Q), describing the distribution of atomic pairs in real space.\n\nFourier Transform Formula:\nG(r) equals the integral from 0 to Q_max of:\n  (2/pi) × Q × [S(Q) - 1] × sin(Qr) × M(Q)\n\nLorch Window Function:\nM(Q) = sin(pi×Q/Q_max) divided by (pi×Q/Q_max)\n\nAbout Q_max:\n• Different Q_max values represent different trade-offs between signal-to-noise ratio, probing depth, and peak reliability\n• By using multiple Q_max values (15, 20, 25, 30 Å⁻¹), we can comprehensively assess data reliability\n• Helps identify stable peaks versus artifacts from high-Q noise\n• The Fourier transform is performed over a finite Q range (Q_min ~ Q_max), which inevitably introduces truncation artifacts\n• The Lorch window function is used to suppress truncation ripples and improve data quality'
+                        }
+                    };
+
+                    const desc = formulas[chartType];
+                    if (!desc) return [];
+
+                    const paragraphs = [];
+
+                    // Section Title with underline
+                    paragraphs.push(new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: desc.title,
+                                bold: true,
+                                font: "Times New Roman",
+                                size: 28,
+                                color: "2E86AB"
+                            })
+                        ],
+                        spacing: { before: 400, after: 150 },
+                        border: {
+                            bottom: { style: docx.BorderStyle.SINGLE, size: 6, color: "2E86AB" }
+                        }
+                    }));
+
+                    // Formula section header
+                    paragraphs.push(new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: "Formula:",
+                                bold: true,
+                                font: "Times New Roman",
+                                size: 24
+                            })
+                        ],
+                        spacing: { before: 200, after: 100 }
+                    }));
+
+                    // Render LaTeX Formulas as Images (Restored robust image generation)
+                    if (desc.latex) {
+                        for (const latexStr of desc.latex) {
+                            const imageRun = await latexToWordImage(latexStr);
+
+                            if (imageRun) {
+                                paragraphs.push(new docx.Paragraph({
+                                    children: [imageRun],
+                                    alignment: docx.AlignmentType.CENTER,
+                                    spacing: { before: 100, after: 100 },
+                                    shading: { fill: "F8F9FA" }
+                                }));
+                            } else {
+                                // Fallback only if image fails
+                                paragraphs.push(new docx.Paragraph({
+                                    text: `[Formula] ${latexStr}`,
+                                    alignment: docx.AlignmentType.CENTER
+                                }));
+                            }
+                        }
+                    }
+
+                    // Description section header
+                    paragraphs.push(new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: "Description:",
+                                bold: true,
+                                font: "Times New Roman",
+                                size: 24
+                            })
+                        ],
+                        spacing: { before: 300, after: 150 }
+                    }));
+
+                    // Description content
+                    const descLines = desc.description.split('\n\n');
+                    for (const paragraph of descLines) {
+                        paragraphs.push(new docx.Paragraph({
+                            text: paragraph.trim(),
+                            font: "Times New Roman",
+                            size: 22,
+                            spacing: { before: 100, after: 100 },
+                            alignment: docx.AlignmentType.JUSTIFIED
+                        }));
+                    }
+
+                    // Add spacing after the section
+                    paragraphs.push(new docx.Paragraph({
+                        text: '',
+                        spacing: { before: 200, after: 200 }
+                    }));
+
+                    return paragraphs;
+                };
+
+
+                const sections = [];
+                const children = [];
+
+                // --- Title Page ---
+                const now = new Date();
+                const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+
+                // Ask for Order Number
+                const orderNum = prompt("Enter a sample ID (Order Number):", "") || "";
+                // Ask for Suggested Qmax
+                const qmaxVal = prompt("Enter the recommended Qmax (Suggested Qmax):", "30") || "30";
+
+                // --- Interactive Text Review ---
+                const defaultExpDetails = "Record the sample geometry, incident energy, detector settings, calibration and data reduction parameters for this measurement.";
+                const expDetails = prompt("Check Experimental Details (Section 1):", defaultExpDetails) || defaultExpDetails;
+
+                const defaultProcessing = "The PDF (Pair Distribution Function) data obtained from the experiment were processed using PDFgetX3 software [1, 2, 3, 4]. To improve the accuracy of the data and reduce termination effects and high-frequency contributions, the data were further reprocessed using the Lorch correction function [4]. A Qmax-inst value of 30 Å⁻¹ was used during the processing.";
+                const processingDetails = prompt("Check PDF Data Processing (Section 2):", defaultProcessing) || defaultProcessing;
+
+                const defaultFig2Note = `The pair distribution function (G(r)) was obtained by conducting the Fourier transform on the F(Q) function. We therefore compared the F(Q) processed with different Qmax. The noise at the high Q range may cause fake peaks after FT transfer, and the short Q range may lead to low peak resolution of the G(r).\n\nGiven the F(Q) result, an appropriate Q range was chosen as Qmax = ${qmaxVal} Å⁻¹ with the best signal-to-noise ratio and a reasonable range.`;
+                const fig2Note = prompt("Check Figure 2 Note:", defaultFig2Note) || defaultFig2Note;
+
+                const defaultFig3Note = `Based on the S(Q) function and F(Q) function, we recommend that discussions regarding atomic pair distributions should use G(r) at Qmax=${qmaxVal}.`;
+                const fig3Note = prompt("Check Figure 3 Note:", defaultFig3Note) || defaultFig3Note;
+
+                children.push(
+                    new docx.Paragraph({
+                        text: "Report",
+                        heading: docx.HeadingLevel.TITLE,
+                        alignment: docx.AlignmentType.CENTER,
+                        spacing: { before: 3000, after: 1000 }
+                    }),
+                    new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: orderNum,
+                                font: "Times New Roman",
+                                size: 48, // 24pt
+                                underline: { type: docx.UnderlineType.SINGLE, color: "000000" }
+                            })
+                        ],
+                        alignment: docx.AlignmentType.CENTER,
+                        spacing: { before: 1000, after: 1000 }
+                    }),
+                    new docx.Paragraph({
+                        children: [
+                            new docx.TextRun({
+                                text: dateStr,
+                                font: "Times New Roman",
+                                size: 48, // 24pt
+                            })
+                        ],
+                        alignment: docx.AlignmentType.CENTER,
+                        spacing: { before: 2000, after: 100 }
+                    }),
+                    new docx.Paragraph({
+                        text: "",
+                        spacing: { before: 200, after: 200 }
+                    }),
+                    new docx.Paragraph({
+                        children: [new docx.PageBreak()]
+                    })
+                );
+
+                // --- Section 1: Experimental details ---
+                children.push(createSectionTitle("1. Experimental details"));
+                children.push(createBodyText(expDetails));
+
+                // --- Section 2: PDF data processing ---
+                children.push(createSectionTitle("2. PDF data processing"));
+                children.push(createBodyText(processingDetails));
+                children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+
+                // --- Section 3: Data analysis ---
+                children.push(createSectionTitle("3. Data analysis"));
+
+                // Prepare Images
+                const traces = DataStore.getTraces();
+                const groups = groupTracesByExt(traces);
+
+                // Figure 1: IQ and XY/XYE
+                const iqDiv = document.getElementById('plot_iq');
+                const xyDiv = document.getElementById('plot_xy') || document.getElementById('plot_xye');
+
+                const fig1Images = [];
+                if (iqDiv) {
+                    const imgData = await Plotly.toImage(iqDiv, { format: 'png', width: 600, height: 450 });
+                    fig1Images.push(new docx.ImageRun({
+                        data: base64ToUint8Array(imgData.split(',')[1]),
+                        transformation: { width: 300, height: 225 }
+                    }));
+                }
+                if (xyDiv) {
+                    const imgData = await Plotly.toImage(xyDiv, { format: 'png', width: 600, height: 450 });
+                    fig1Images.push(new docx.ImageRun({
+                        data: base64ToUint8Array(imgData.split(',')[1]),
+                        transformation: { width: 300, height: 225 }
+                    }));
+                }
+
+                if (fig1Images.length > 0) {
+                    // Use a table for side-by-side layout if 2 images, else just paragraph
+                    if (fig1Images.length === 2) {
+                        const table = new docx.Table({
+                            rows: [
+                                new docx.TableRow({
+                                    children: [
+                                        new docx.TableCell({
+                                            children: [new docx.Paragraph({ children: [fig1Images[0]] })],
+                                            borders: docx.TableBorders.NONE,
+                                        }),
+                                        new docx.TableCell({
+                                            children: [new docx.Paragraph({ children: [fig1Images[1]] })],
+                                            borders: docx.TableBorders.NONE,
+                                        }),
+                                    ],
+                                }),
+                            ],
+                            width: { size: 100, type: docx.WidthType.PERCENTAGE },
+                        });
+                        children.push(table);
+                    } else {
+                        children.push(new docx.Paragraph({ children: fig1Images, alignment: docx.AlignmentType.CENTER }));
+                    }
+
+                    children.push(createCaption(1, "Synchrotron diffraction patterns of the Sample after background subtraction are shown in inverse ångströms."));
+                    // Add formula description for IQ
+                    if (iqDiv) {
+                        children.push(...await createFormulaDescription('iq'));
+                    }
+                    // Page Break after Figure 1
+                    children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+                }
+
+                // Figure 2: SQ and FQ
+                const sqDiv = document.getElementById('plot_sq');
+                const fqDiv = document.getElementById('plot_fq');
+
+                const fig2Images = [];
+                if (sqDiv) {
+                    const imgData = await Plotly.toImage(sqDiv, { format: 'png', width: 600, height: 450 });
+                    fig2Images.push(new docx.ImageRun({
+                        data: base64ToUint8Array(imgData.split(',')[1]),
+                        transformation: { width: 300, height: 225 }
+                    }));
+                }
+                if (fqDiv) {
+                    const imgData = await Plotly.toImage(fqDiv, { format: 'png', width: 600, height: 450 });
+                    fig2Images.push(new docx.ImageRun({
+                        data: base64ToUint8Array(imgData.split(',')[1]),
+                        transformation: { width: 300, height: 225 }
+                    }));
+                }
+
+                if (fig2Images.length > 0) {
+                    if (fig2Images.length === 2) {
+                        const table = new docx.Table({
+                            rows: [
+                                new docx.TableRow({
+                                    children: [
+                                        new docx.TableCell({
+                                            children: [new docx.Paragraph({ children: [fig2Images[0]] })],
+                                            borders: docx.TableBorders.NONE,
+                                        }),
+                                        new docx.TableCell({
+                                            children: [new docx.Paragraph({ children: [fig2Images[1]] })],
+                                            borders: docx.TableBorders.NONE,
+                                        }),
+                                    ],
+                                }),
+                            ],
+                            width: { size: 100, type: docx.WidthType.PERCENTAGE },
+                        });
+                        children.push(table);
+                    } else {
+                        children.push(new docx.Paragraph({ children: fig2Images, alignment: docx.AlignmentType.CENTER }));
+                    }
+
+                    children.push(createCaption(2, "(Left) Total scattering structure function (S(Q)), and (Right) Reduced total scattering structure functions (F(Q)) processed with different Qmax."));
+                    children.push(createNote(fig2Note));
+                    // Add formula descriptions for SQ and FQ
+                    if (sqDiv) {
+                        children.push(...await createFormulaDescription('sq'));
+                    }
+                    if (fqDiv) {
+                        children.push(...await createFormulaDescription('fq'));
+                    }
+                    // Page Break after Figure 2
+                    children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+                }
+
+                // Figure 3: G(r)
+                const grDiv = document.getElementById('gr-original-plot');
+                if (grDiv) {
+                    const imgData = await Plotly.toImage(grDiv, { format: 'png', width: 1000, height: 600 });
+                    children.push(new docx.Paragraph({
+                        children: [
+                            new docx.ImageRun({
+                                data: base64ToUint8Array(imgData.split(',')[1]),
+                                transformation: { width: 600, height: 360 }
+                            })
+                        ],
+                        alignment: docx.AlignmentType.CENTER
+                    }));
+                    children.push(createCaption(3, "The pair distribution function (G(r)) of the Sample with different ranges."));
+                    children.push(createNote(fig3Note));
+                    // Add formula description for G(r)
+                    children.push(...await createFormulaDescription('gr'));
+                    // Page Break after Figure 3
+                    children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+                }
+
+                // Figure 4: G(r) Zooms
+                const historyContainer = document.getElementById('gr-history-container');
+                if (historyContainer && historyContainer.children.length > 0) {
+                    const zoomImages = [];
+                    for (let i = 0; i < historyContainer.children.length; i++) {
+                        const zoomDiv = historyContainer.children[i];
+                        const imgData = await Plotly.toImage(zoomDiv, { format: 'png', width: 600, height: 450 });
+                        zoomImages.push(new docx.ImageRun({
+                            data: base64ToUint8Array(imgData.split(',')[1]),
+                            transformation: { width: 280, height: 210 }
+                        }));
+                    }
+
+                    // Create grid layout for zooms (2 per row)
+                    const rows = [];
+                    for (let i = 0; i < zoomImages.length; i += 2) {
+                        const cells = [];
+                        cells.push(new docx.TableCell({
+                            children: [new docx.Paragraph({ children: [zoomImages[i]] })],
+                            borders: docx.TableBorders.NONE,
+                        }));
+                        if (i + 1 < zoomImages.length) {
+                            cells.push(new docx.TableCell({
+                                children: [new docx.Paragraph({ children: [zoomImages[i + 1]] })],
+                                borders: docx.TableBorders.NONE,
+                            }));
+                        } else {
+                            cells.push(new docx.TableCell({
+                                children: [],
+                                borders: docx.TableBorders.NONE,
+                            }));
+                        }
+                        rows.push(new docx.TableRow({ children: cells }));
+                    }
+
+                    children.push(new docx.Table({
+                        rows: rows,
+                        width: { size: 100, type: docx.WidthType.PERCENTAGE },
+                    }));
+
+                    children.push(createCaption(4, "Detailed views of G(r) pair distribution function at different r ranges."));
+                    // Page Break after Figure 4
+                    children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+                }
+
+                // --- Acknowledgement ---
+                children.push(createSectionTitle("Acknowledgement:"));
+                children.push(createBodyText("Add the acknowledgments appropriate to this measurement."));
+
+                // --- References ---
+                children.push(createSectionTitle("References:"));
+                children.push(createBodyText("[1] P. F. Peterson, E. S. Božin, Th. Proffen, and S. J. L. Billinge. Improved measures of quality for atomic pair distribution functions. 36:53, 2003."));
+                children.push(createBodyText("[2] Simon J. L. Billinge and Christopher L. Farrow. Towards a robust ad-hoc data correction approach that yields reliable atomic pair distribution functions from powder diffraction data. 25:454202, 2013."));
+                children.push(createBodyText("[3] P. Juhás, T. Davis, C. L. Farrow, and S. J. L. Billinge. PDFgetX3: A rapid and highly automatable program for processing powder diffraction data into total scattering pair distribution functions. 46:560–566, 2013."));
+                children.push(createBodyText("[4] E. Lorch. Neutron diffraction by germania, silica and radiation-damaged silica glasses. 2:229–237, 1969."));
+
+
+                sections.push({
+                    properties: {},
+                    children: children
+                });
+
+                const doc = new docx.Document({ sections });
+                const blob = await docx.Packer.toBlob(doc);
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Report_${orderNum || 'Scientific'}.docx`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                showStatus('Word Document exported', 'success');
+            } catch (error) {
+                console.error('Export error:', error);
+                showStatus(`Export failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function exportToHTMLReport() {
+            showStatus('Generating HTML Report...', 'loading');
+
+            try {
+                const traces = DataStore.getTraces();
+                const groups = groupTracesByExt(traces);
+
+                // Clear previous report data
+                localStorage.removeItem('report_iq');
+                localStorage.removeItem('report_xy');
+                localStorage.removeItem('report_sq');
+                localStorage.removeItem('report_fq');
+                localStorage.removeItem('report_gr');
+                localStorage.removeItem('report_zoom_count');
+
+                // Export individual charts as separate images
+                // IQ chart
+                const iqDiv = document.getElementById('plot_iq');
+                if (iqDiv) {
+                    const iqImage = await Plotly.toImage(iqDiv, { format: 'png', width: 800, height: 600 });
+                    localStorage.setItem('report_iq', iqImage);
+                }
+
+                // XY/XYE chart (combined as one if both exist)
+                const xyDiv = document.getElementById('plot_xy');
+                const xyeDiv = document.getElementById('plot_xye');
+                if (xyDiv || xyeDiv) {
+                    const sourceDiv = xyDiv || xyeDiv;
+                    const xyImage = await Plotly.toImage(sourceDiv, { format: 'png', width: 800, height: 600 });
+                    localStorage.setItem('report_xy', xyImage);
+                }
+
+                // SQ chart
+                const sqDiv = document.getElementById('plot_sq');
+                if (sqDiv) {
+                    const sqImage = await Plotly.toImage(sqDiv, { format: 'png', width: 800, height: 600 });
+                    localStorage.setItem('report_sq', sqImage);
+                }
+
+                // FQ chart
+                const fqDiv = document.getElementById('plot_fq');
+                if (fqDiv) {
+                    const fqImage = await Plotly.toImage(fqDiv, { format: 'png', width: 800, height: 600 });
+                    localStorage.setItem('report_fq', fqImage);
+                }
+
+                // G(r) chart
+                const grDiv = document.getElementById('gr-original-plot');
+                if (grDiv) {
+                    const grImage = await Plotly.toImage(grDiv, { format: 'png', width: 1200, height: 800 });
+                    localStorage.setItem('report_gr', grImage);
+                }
+
+                // G(r) zoom charts
+                const historyContainer = document.getElementById('gr-history-container');
+                if (historyContainer && historyContainer.children.length > 0) {
+                    localStorage.setItem('report_zoom_count', historyContainer.children.length.toString());
+
+                    for (let i = 0; i < historyContainer.children.length; i++) {
+                        const zoomDiv = historyContainer.children[i];
+                        const zoomImg = await Plotly.toImage(zoomDiv, { format: 'png', width: 600, height: 450 });
+                        localStorage.setItem(`report_zoom_${i}`, zoomImg);
+                    }
+                }
+
+                // Open report template in new window
+                const reportWindow = window.open('report_template.html', '_blank');
+
+                if (reportWindow) {
+                    showStatus('HTML The report opened in a new window', 'success');
+                } else {
+                    showStatus('Allow pop-ups to view the report', 'error');
+                }
+            } catch (error) {
+                console.error('Export error:', error);
+                showStatus(`Export failed: ${error.message}`, 'error');
+            }
+        }
+
+        // ============ INITIALIZATION ============
+        document.addEventListener('DOMContentLoaded', () => {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+
+            if (dropZone && fileInput) {
+                dropZone.addEventListener('click', () => fileInput.click());
+
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                });
+
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('dragover');
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                    handleFiles(e.dataTransfer.files);
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    handleFiles(e.target.files);
+                });
+            }
+
+            showStatus('Upload a data file to begin', 'info');
+        });
+    </script>
+</body>
+
+</html>

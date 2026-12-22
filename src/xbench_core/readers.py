@@ -79,11 +79,11 @@ class NumericTable:
         notes: list[str] = []
         if self.stopped_at_line is not None:
             notes.append(
-                f"第 {self.stopped_at_line} 行不是数值行，读取到此为止，"
-                f"只用了前 {self.n_rows} 行 —— 若文件后面还有数据段，请确认"
+                f"Line {self.stopped_at_line} contains nonnumeric data. "
+                f"Read {self.n_rows} rows. Check for additional data blocks."
             )
         if self.n_nonfinite:
-            notes.append(f"含 {self.n_nonfinite} 个 NaN/Inf 值，绘图时会出现断点")
+            notes.append(f"Found {self.n_nonfinite} NaN or infinite values. Plots may contain gaps.")
         return tuple(notes)
 
     @property
@@ -158,7 +158,7 @@ def read_table(
     try:
         text = path.read_text(encoding=encoding, errors="replace")
     except OSError as exc:
-        raise DataFormatError(f"无法读取文件：{exc}", path=path) from exc
+        raise DataFormatError(f"Cannot read file: {exc}", path=path) from exc
 
     header_lines: list[str] = []
     pending_header: list[str] | None = None
@@ -201,33 +201,33 @@ def read_table(
             first_data_line = number
         elif len(values) != width:
             raise DataFormatError(
-                f"第 {number} 行有 {len(values)} 列，"
-                f"但从第 {first_data_line} 行起本文件是 {width} 列",
+                f"Step {number} row contains {len(values)} Column, "
+                f"starting at row {first_data_line} the file has {width} Column",
                 path=path,
                 line_number=number,
-                expected=f"每行 {width} 个数值",
+                expected=f"Per line {width} numbers",
             )
         rows.append(values)
 
     if not rows or width is None:
         raise DataFormatError(
-            "文件中没有可解析的数值行",
+            "No numeric rows found",
             path=path,
-            expected="以空白、制表符或逗号分隔的数值列；"
-                     "空行和以 # ; ! ' 开头的行会被忽略",
+            expected="Separate numeric columns by spaces, tabs or commas. "
+                     "Blank lines and lines beginning with # ; ! ' are ignored",
         )
 
     if exact_columns is not None and width != exact_columns:
         raise DataFormatError(
-            f"本文件有 {width} 列，但该类型要求恰好 {exact_columns} 列",
+            f"File has {width} Column, this type requires exactly {exact_columns} Column",
             path=path,
-            expected=f"{exact_columns} 列",
+            expected=f"{exact_columns} Column",
         )
     if width < min_columns:
         raise DataFormatError(
-            f"本文件只有 {width} 列，少于所需的 {min_columns} 列",
+            f"File only has {width} Column, fewer than required {min_columns} Column",
             path=path,
-            expected=f"至少 {min_columns} 列",
+            expected=f"at least {min_columns} Column",
         )
 
     if pending_header and len(pending_header) == width:
@@ -264,9 +264,9 @@ def read_typed(path: Path | str) -> tuple[DataKind, NumericTable]:
     kind = kind_for_path(path) or sniff_kind(path)
     if kind is None:
         raise DataFormatError(
-            "无法识别的数据类型",
+            "Unrecognized data type",
             path=path,
-            expected="已注册的扩展名，见 xbench_core.kinds",
+            expected="Registered extensions, See xbench_core.kinds",
         )
     spec = spec_for(kind)
     table = read_table(
@@ -325,7 +325,7 @@ def fgr_difference_convention(
         diff = table.column(table.columns[r_index + 3])
     except (ValueError, IndexError) as exc:
         raise DataFormatError(
-            "该表不是四列 r/Gcalc/Gobs/Gdiff 结构，无法判定差值符号约定",
+            "Expected four columns r/Gcalc/Gobs/Gdiff structure, Cannot determine the difference sign convention",
             path=table.path,
             expected="r Gcalc Gobs Gdiff",
         ) from exc

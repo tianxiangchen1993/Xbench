@@ -22,7 +22,7 @@ venv/
 .idea/
 .vscode/
 
-# OneDrive / Windows sidecars
+# cloud storage / Windows sidecars
 Thumbs.db
 desktop.ini
 ._*
@@ -87,3 +87,25 @@ samples/
 *.mat
 
 
+
+# Local datasets, workspaces, logs and private reports
+node_modules/
+workspace/
+input/
+output/
+output_data_processing/
+_archive/
+*.docx
+*.pptx
+*.log
+*.zip
+*.bak
+.env
+.env.*
+*.tmp
+*.pid
+!ElectrochemWeb/demo/synthetic.zip
+!Origin-draw/web/dist/
+!Origin-draw/web/dist/**
+!Origin-draw/.python-version
+TOPAS_data-processing-plot/tests/fixtures/rietveld/

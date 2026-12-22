@@ -29,7 +29,7 @@ def sha256_of(path: Path | str) -> str:
             while chunk := handle.read(_CHUNK):
                 digest.update(chunk)
     except OSError as exc:
-        raise ProvenanceError(f"无法读取文件用于哈希：{path} ({exc})") from exc
+        raise ProvenanceError(f"Cannot read file for hashing: {path} ({exc})") from exc
     return digest.hexdigest()
 
 
@@ -59,7 +59,7 @@ class Provenance:
         try:
             stat = path.stat()
         except OSError as exc:
-            raise ProvenanceError(f"无法读取文件属性：{path} ({exc})") from exc
+            raise ProvenanceError(f"Cannot read file attributes: {path} ({exc})") from exc
         return cls(
             source=path,
             sha256=sha256_of(path),

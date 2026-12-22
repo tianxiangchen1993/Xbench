@@ -1,15 +1,15 @@
-"""The XAS ``WorkbenchProfile`` — 规范 §10's first concrete instance.
+"""The XAS ``WorkbenchProfile`` — standard §10's first concrete instance.
 
 Deliberately does not offer k-range / R-range / k-weight parameters for the
 regular curve kinds (.nor/.nder/.chik3/.chir_mag/.chir_re/.lcf): this pipeline
 only re-draws Athena/Artemis exports that are already processed (``.chik3`` is
 already k³-weighted, ``.chir_mag`` is already the Fourier transform) — it has
 no k↔R transform of its own for those.  Making up parameters that do not feed
-back into the render is exactly the "k-weight: 2" hardcoded-chip mistake 规范
+back into the render is exactly the "k-weight: 2" hardcoded-chip mistake standard
 explicitly calls out; the only real, effective parameters for those kinds are
 DPI and colour profile.
 
-The one exception is 小波变换 WT (``wt_marked_*.txt``): it genuinely is a k×R
+The one exception is Wavelet transform WT (``wt_marked_*.txt``): it genuinely is a k×R
 grid, not a curve, and its own axis ranges/colour map are real, effective
 parameters — ported from XAFS-Software (see ``xbench_plot.wavelet``), the only
 place this platform previously knew how to draw one.
@@ -51,18 +51,18 @@ def _max_above(other_key: str, message: str):
 
 _COLUMNS = (
     ColumnSpec(key="checked", label="", width=32),
-    ColumnSpec(key="sample", label="样品", width=160),
-    ColumnSpec(key="kind", label="类型", width=90),
-    ColumnSpec(key="variant", label="边 / 元素", width=100),
-    ColumnSpec(key="size", label="规模", width=80),
-    ColumnSpec(key="status", label="状态", width=80),
-    ColumnSpec(key="issue", label="问题", width=160),
-    ColumnSpec(key="path", label="路径", width=None),
+    ColumnSpec(key="sample", label="Sample", width=160),
+    ColumnSpec(key="kind", label="Type", width=90),
+    ColumnSpec(key="variant", label="Edge / Element", width=100),
+    ColumnSpec(key="size", label="Size", width=80),
+    ColumnSpec(key="status", label="Status", width=80),
+    ColumnSpec(key="issue", label="Issues", width=160),
+    ColumnSpec(key="path", label="Path", width=None),
 )
 
 _PARAMETER_GROUPS = (
     ParamGroup(
-        title="出图",
+        title="Plot",
         fields=(
             ParamField(
                 key="dpi",
@@ -74,7 +74,7 @@ _PARAMETER_GROUPS = (
             ),
             ParamField(
                 key="style",
-                label="色板",
+                label="Palette",
                 kind="choice",
                 default="publication",
                 choices=("publication", "presentation"),
@@ -82,30 +82,30 @@ _PARAMETER_GROUPS = (
         ),
     ),
     ParamGroup(
-        title="小波变换 WT",
+        title="Wavelet transform WT",
         fields=(
             ParamField(
-                key="wt_k_min", label="k 最小值", kind="float",
+                key="wt_k_min", label="k Minimum", kind="float",
                 default=WAVELET_DEFAULT_K_RANGE[0], minimum=-1e3, maximum=1e3,
-                validate=_min_below("wt_k_max", "k 最小值必须小于最大值"),
+                validate=_min_below("wt_k_max", "k Minimum must be less than maximum"),
             ),
             ParamField(
-                key="wt_k_max", label="k 最大值", kind="float",
+                key="wt_k_max", label="k Maximum", kind="float",
                 default=WAVELET_DEFAULT_K_RANGE[1], minimum=-1e3, maximum=1e3,
-                validate=_max_above("wt_k_min", "k 最大值必须大于最小值"),
+                validate=_max_above("wt_k_min", "k Maximum must exceed minimum"),
             ),
             ParamField(
-                key="wt_r_min", label="R 最小值", kind="float",
+                key="wt_r_min", label="R Minimum", kind="float",
                 default=WAVELET_DEFAULT_R_RANGE[0], minimum=-1e3, maximum=1e3,
-                validate=_min_below("wt_r_max", "R 最小值必须小于最大值"),
+                validate=_min_below("wt_r_max", "R Minimum must be less than maximum"),
             ),
             ParamField(
-                key="wt_r_max", label="R 最大值", kind="float",
+                key="wt_r_max", label="R Maximum", kind="float",
                 default=WAVELET_DEFAULT_R_RANGE[1], minimum=-1e3, maximum=1e3,
-                validate=_max_above("wt_r_min", "R 最大值必须大于最小值"),
+                validate=_max_above("wt_r_min", "R Maximum must exceed minimum"),
             ),
             ParamField(
-                key="wt_cmap", label="色标", kind="choice",
+                key="wt_cmap", label="Color scale", kind="choice",
                 default=WAVELET_DEFAULT_CMAP,
                 choices=(
                     "magma", "viridis", "plasma", "inferno", "cividis", "turbo", "rainbow",
@@ -117,25 +117,25 @@ _PARAMETER_GROUPS = (
 
 _PREVIEW_VIEWS = (
     PreviewView(key="xanes", label="XANES", kind=DataKind.MU_NORM),
-    PreviewView(key="deriv", label="一阶导", kind=DataKind.MU_DERIV),
-    PreviewView(key="chik", label="k 空间", kind=DataKind.CHI_K),
-    PreviewView(key="chir_mag", label="R 空间（模）", kind=DataKind.CHI_R_MAG),
-    PreviewView(key="chir_re", label="R 空间（实部）", kind=DataKind.CHI_R_RE),
+    PreviewView(key="deriv", label="First derivative", kind=DataKind.MU_DERIV),
+    PreviewView(key="chik", label="k space", kind=DataKind.CHI_K),
+    PreviewView(key="chir_mag", label="R space (Magnitude)", kind=DataKind.CHI_R_MAG),
+    PreviewView(key="chir_re", label="R space (Real part)", kind=DataKind.CHI_R_RE),
     PreviewView(key="lcf", label="LCF", kind=DataKind.LCF),
-    PreviewView(key="wavelet", label="小波变换 WT", kind=DataKind.WAVELET),
+    PreviewView(key="wavelet", label="Wavelet transform WT", kind=DataKind.WAVELET),
 )
 
 _PRODUCTS = (
     ProductSpec(
         key="png",
-        label="PNG 图",
-        description="每个样品每个数据类型各一张，统一色板与线宽。",
+        label="PNG Plot",
+        description="One plot per sample and data type, Shared palette and line widths.",
         enabled=True,
     ),
     ProductSpec(
         key="origin",
         label="OriginPro .opju",
-        description="统一样式的 XAS Origin 工程（.opju）",
+        description="Consistently styled XAS Origin project (.opju)",
         enabled=ORIGIN_EXPORT_READY,
         disabled_reason="" if ORIGIN_EXPORT_READY else ORIGIN_EXPORT_PENDING_REASON,
     ),
@@ -143,8 +143,8 @@ _PRODUCTS = (
 
 XAS_PROFILE = WorkbenchProfile(
     key="xas",
-    title="XAS 工作台",
-    subtitle="X 射线吸收谱",
+    title="XAS Workbench",
+    subtitle="X-ray absorption spectra",
     techniques=frozenset({Technique.XAS}),
     kinds=(
         DataKind.MU_NORM, DataKind.MU_DERIV, DataKind.CHI_K,

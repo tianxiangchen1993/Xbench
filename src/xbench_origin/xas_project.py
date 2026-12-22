@@ -124,7 +124,7 @@ def build_xas_workbooks_and_graphs(
 def export_xas_project(session: OriginSession, request: OriginXasExportRequest) -> Path:
     """Create worksheets and graph pages for XAS data, then save safely."""
     if not request.items:
-        raise OriginSessionError("Origin 导出至少需要一条 XAS 曲线")
+        raise OriginSessionError("Origin Export requires at least one XAS Curve")
 
     output = available_output(request.destination)
     session.new_project()

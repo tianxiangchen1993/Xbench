@@ -277,31 +277,31 @@ def test_workbench_records_ready_and_invalid_range_screenshots(qapp, window, tmp
 
 def test_pdf_documentation_matches_visible_workbench_contract(window):
     readme = Path("README.md").read_text(encoding="utf-8")
-    guide = Path("使用说明.md").read_text(encoding="utf-8")
+    guide = Path("UserGuide.md").read_text(encoding="utf-8")
     combined = readme + guide
 
-    assert window.ui.open_files.text() == "添加文件…"
-    assert window.ui.open_folder.text() == "添加目录…"
-    assert window.ui.export.text() == "导出报告…"
+    assert window.ui.open_files.text() == "Add files…"
+    assert window.ui.open_folder.text() == "Add directory…"
+    assert window.ui.export.text() == "Export report…"
     assert [action.text() for action in window.ui.export.menu().actions()] == [
-        "PNG 图像…",
+        "PNG Image…",
         "PowerPoint…",
         "Word…",
-        "离线 HTML…",
+        "Offline HTML…",
     ]
     for suffix in (".iq", ".sq", ".fq", ".gr", ".lorch.gr", ".fgr"):
         assert suffix in combined
     for phrase in (
-        "添加文件",
-        "添加目录",
-        "叠加",
-        "堆叠",
+        "Add files",
+        "Add directory",
+        "Overlay",
+        "Stack",
         "PNG",
         "PowerPoint",
         "Word",
-        "离线 HTML",
-        "不拟合",
-        "不修改源",
+        "Offline HTML",
+        "No fitting",
+        "Source files preserved",
     ):
         assert phrase in combined
 

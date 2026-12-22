@@ -209,7 +209,7 @@ def test_each_sample_and_kind_gets_its_own_graph_page(tmp_path):
         DataKind.SQ.value,
     ]
     for graph in backend.graphs:
-        assert len(graph.layer.plots) == 1, "一张图上只应有这一个样品的曲线"
+        assert len(graph.layer.plots) == 1, "Only this sample belongs on this plot"
 
 
 def test_two_files_of_one_sample_and_kind_stay_on_one_page(tmp_path):
@@ -234,7 +234,7 @@ def test_two_files_of_one_sample_and_kind_stay_on_one_page(tmp_path):
     )
 
     assert len(backend.graphs) == 1
-    assert len(backend.books[0].sheets) == 2, "每个文件仍然各占一个 worksheet"
+    assert len(backend.books[0].sheets) == 2, "Every file retains its own worksheet"
     assert len(backend.graphs[0].layer.plots) == 2
 
 

@@ -1,7 +1,7 @@
-"""``WorkflowShell`` — 规范 §2 的壳层：命令条 / 步骤栏 / 工作区 / 活动记录 / 状态栏.
+"""``WorkflowShell`` — standard §2 shell: Command bar / Step bar / Workspace / Activity log / Status bar.
 
 One shell class, driven entirely by a :class:`~.profile.WorkbenchProfile` —
-the three workbenches differ only in which profile they pass in here.  规范
+the three workbenches differ only in which profile they pass in here.  standard
 §2.1's navigation rule is load-bearing: the rail always jumps freely between
 steps; only each step's own primary action is gated (via
 :class:`~.state.WorkflowState`).
@@ -50,15 +50,15 @@ from .steps.step5_export import Step5Export
 __all__ = ["WorkflowShell"]
 
 STEP_LABELS: tuple[str, ...] = (
-    "① 数据文件夹", "② 输出文件夹", "③ 扫描与选样", "④ 参数与预览", "⑤ 导出",
+    "① Data folder", "② Output folder", "③ Scan and select", "④ Parameters and preview", "⑤ Export",
 )
 
-#: Kinds this pipeline reads but cannot turn into a figure at all (规范 §3.3's
-#: "问题" column for a candidate that will never be batchable).  ``WAVELET`` is
+#: Kinds this pipeline reads but cannot turn into a figure at all (standard §3.3's
+#: "Issues" column for a candidate that will never be batchable).  ``WAVELET`` is
 #: NOT here — it renders through :func:`xbench_plot.preview_wavelet` instead of
 #: the curve pipeline, but it is fully supported, not skipped.
 _UNPLOTTABLE_KINDS = frozenset({DataKind.HKL_TICKS})
-UNSUPPORTED_KIND_REASON = "此文件类型暂不支持预览/导出（需使用对应的专用工具）"
+UNSUPPORTED_KIND_REASON = "Preview unavailable for this file type/Export (Use the dedicated application)"
 
 
 class WorkflowShell(QMainWindow):
@@ -75,7 +75,7 @@ class WorkflowShell(QMainWindow):
         self._preview_chips: list[str] = []
         self._export_cancelled = False
         self._open_after_export = False
-        self._output_auto = True  # 第②步是否还在跟随第①步自动预填
+        self._output_auto = True  # Step 2 follows Step 1 automatic defaults
         self._setting_output_programmatically = False
         self._recent_folders: list[str] = []
         self._primary_action_shortcuts: list[QShortcut] = []
@@ -125,7 +125,7 @@ class WorkflowShell(QMainWindow):
         drawer_layout = QVBoxLayout(self.drawer)
         drawer_layout.setContentsMargins(16, 8, 16, 8)
         drawer_layout.setSpacing(4)
-        heading = QLabel("▾ 活动记录")
+        heading = QLabel("▾ Activity log")
         heading.setStyleSheet("font-weight: 600;")
         drawer_layout.addWidget(heading)
         self.activity_log = QPlainTextEdit()
@@ -150,14 +150,12 @@ class WorkflowShell(QMainWindow):
         self.setCentralWidget(central)
 
         self.status = self.statusBar()
-        self.status.showMessage("就绪")
-        self.log(f"{self.profile.title} 已打开。第一步：选择数据文件夹。")
+        self.status.showMessage("Ready")
+        self.log(f"{self.profile.title} Opened.Step 1: Select data folder.")
 
         self._log_shortcut = QShortcut(QKeySequence("Ctrl+L"), self)
         self._log_shortcut.activated.connect(self._toggle_log)
 
-        # 规范 §3：每步唯一主按钮，Ctrl+Enter 触发 —— 两个按键都要接（数字小键盘
-        # 上是 Enter，主键盘上是 Return，Qt 把它们当两个不同的键序列）。
         for sequence in ("Ctrl+Return", "Ctrl+Enter"):
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.activated.connect(self._trigger_current_primary_action)
@@ -176,9 +174,9 @@ class WorkflowShell(QMainWindow):
         layout.addWidget(title)
         layout.addStretch(1)
 
-        self.data_path_label = _PathReadout("数据：")
+        self.data_path_label = _PathReadout("Data: ")
         layout.addWidget(self.data_path_label)
-        self.output_path_label = _PathReadout("输出：")
+        self.output_path_label = _PathReadout("Output: ")
         layout.addWidget(self.output_path_label)
         return bar
 
@@ -205,7 +203,7 @@ class WorkflowShell(QMainWindow):
         self.banner_label = QLabel("")
         self.banner_label.setWordWrap(True)
         layout.addWidget(self.banner_label, 1)
-        dismiss = QPushButton("知道了")
+        dismiss = QPushButton("OK")
         dismiss.clicked.connect(self.clear_banner)
         layout.addWidget(dismiss)
         self.banner.setVisible(False)
@@ -254,7 +252,7 @@ class WorkflowShell(QMainWindow):
         self.drawer.setVisible(not self.drawer.isVisible())
 
     def _trigger_current_primary_action(self) -> None:
-        """Ctrl+Enter / Ctrl+Return — 规范 §3：每步唯一主按钮，都能用它触发。
+        """Ctrl+Enter / Ctrl+Return — standard §3: Primary action for each step, can trigger it.
 
         ``QPushButton.click()`` on a disabled button is already a safe no-op,
         so this never needs to duplicate the gate table's own logic.
@@ -270,13 +268,13 @@ class WorkflowShell(QMainWindow):
 
     def show_banner(self, title: str, message: str, level: str = "error") -> None:
         first_line = message.strip().splitlines()[0] if message.strip() else ""
-        self.banner_label.setText(f"<b>{title}</b>　{first_line}")
+        self.banner_label.setText(f"<b>{title}</b> {first_line}")
         colour = {"error": "#B42318", "warning": "#A85D00"}.get(level, "#667085")
         self.banner.setStyleSheet(
             f"QFrame#Banner {{ background: #FFFFFF; border-bottom: 2px solid {colour}; }}"
         )
         self.banner.setVisible(True)
-        self.log(f"{title}：{message}")
+        self.log(f"{title}: {message}")
 
     def clear_banner(self) -> None:
         self.banner.setVisible(False)
@@ -285,7 +283,7 @@ class WorkflowShell(QMainWindow):
     def _warn(self, title: str, message: str) -> None:
         self.show_banner(title, message, level="warning")
 
-    # ---- step ① 数据文件夹 --------------------------------------------
+    # ---- step ① Data folder --------------------------------------------
 
     def _on_recent_picked(self, folder: str) -> None:
         self.step1.set_folder(folder)
@@ -298,7 +296,7 @@ class WorkflowShell(QMainWindow):
         if not stripped:
             self.step1.set_validation("neutral", "")
         elif not valid_dir:
-            self.step1.set_validation("error", "目录不存在")
+            self.step1.set_validation("error", "Directory does not exist")
         self.workflow.readiness.data_folder_valid = valid_dir
         self._refresh_gates()
 
@@ -315,14 +313,14 @@ class WorkflowShell(QMainWindow):
                         found = True
                         break
             except OSError:
-                found = True  # 无法列出目录（权限）——不要用一次猜测挡住用户
+                found = True  # Cannot list directory (Permissions)——allow manual selection
             if found:
                 self.step1.set_validation("success", "")
             else:
                 suffixes = "  ".join(f".{k.value}" for k in self.profile.kinds)
                 self.step1.set_validation(
                     "warning",
-                    f"这个目录顶层没有识别到 {suffixes}（子目录会在扫描时递归查找）",
+                    f"No supported files at the top level {suffixes} (Subfolders will be scanned recursively)",
                 )
 
         was_scanned = self.workflow.status(Step.SCAN) is not StepState.NOT_STARTED
@@ -331,16 +329,12 @@ class WorkflowShell(QMainWindow):
             self._inventory = None
             self._preview_sample_id = ""
             self._preview_kind = None
-            # 必须真的清空第③步的表，不能只改摘要文字：勾选/焦点若原样留着，
-            # checked_sample_ids() 就还非空，导出门禁照样放行，点下去因
-            # self._inventory is None 悄悄什么也不做 —— 这正是规范禁止的
-            # 静默失败。
-            self.step3.clear_results("数据文件夹已更改，请重新扫描")
-            self.step4.show_empty("数据已变更，请重新扫描并生成预览")
+            self.step3.clear_results("Data folder changed, Scan again")
+            self.step4.show_empty("Data changed, Scan and regenerate the preview")
             self.step5.reset_to_preview()
 
         if valid_dir and self._output_auto:
-            self._auto_fill_output(str(path / "XBench-输出"))
+            self._auto_fill_output(str(path / "XBench-Output"))
 
         self._save_session()
         self._refresh_gates()
@@ -353,7 +347,7 @@ class WorkflowShell(QMainWindow):
         finally:
             self._setting_output_programmatically = False
 
-    # ---- step ② 输出文件夹 --------------------------------------------
+    # ---- step ② Output folder --------------------------------------------
 
     def _accept_output_suggestion(self, suggestion: str) -> None:
         self._output_auto = False
@@ -381,35 +375,30 @@ class WorkflowShell(QMainWindow):
                     inside = True
                 except ValueError:
                     inside = False
-                # 规范 §3.2 的默认值 `<数据文件夹>/XBench-输出` 字面上就"位于数据
-                # 文件夹之内"，与同一节的硬规则直接冲突 —— 这里的判断是：硬规则真正
-                # 要防的是用户把输出指到数据树里某个既有、会被下次扫描重新当成数据
-                # 的位置，而不是 XBench 自己管理、自己创建的默认导出目录本身。
-                if inside and resolved_output == data_path.resolve() / "XBench-输出":
+                if inside and resolved_output == data_path.resolve() / "XBench-Output":
                     inside = False
             if inside:
                 valid = False
-                reason = "输出文件夹不能位于数据文件夹之内"
-                suggestion = str(data_path.parent / f"{data_path.name}-输出")
+                reason = "Output folder cannot be inside the data folder"
+                suggestion = str(data_path.parent / f"{data_path.name}-Output")
                 self.step2.set_validation("error", reason, suggestion)
             else:
                 self.step2.set_validation("success", "")
 
         self.workflow.readiness.output_folder_valid = valid
         self.workflow.readiness.output_folder_reason = reason
-        # 目标路径变了，之前那次导出的结果不再代表"现在会写到哪"。
         self._invalidate_if_needed(Step.PARAMS, True)
         self._save_session()
         self._refresh_gates()
 
-    # ---- step ③ 扫描与选样 --------------------------------------------
+    # ---- step ③ Scan and select --------------------------------------------
 
     def _start_scan(self) -> None:
         root = Path(self.step1.folder_text())
         self.clear_banner()
         self.workflow.set_status(Step.SCAN, StepState.IN_PROGRESS)
         self._refresh_badges()
-        self.log(f"开始扫描：{root}")
+        self.log(f"Start scan: {root}")
         self.runner.submit("scan", lambda: scan(root))
 
     def _plottable_kinds(self) -> frozenset[DataKind]:
@@ -420,7 +409,7 @@ class WorkflowShell(QMainWindow):
         self._inventory = filtered
         self.step3.show_inventory(filtered, self._plottable_kinds(), UNSUPPORTED_KIND_REASON)
 
-        self.step4.show_empty("尚未生成预览")
+        self.step4.show_empty("No preview yet")
         self.step5.reset_to_preview()
         self.workflow.set_status(Step.PARAMS, StepState.NOT_STARTED)
         self.workflow.set_status(Step.EXPORT, StepState.NOT_STARTED)
@@ -432,35 +421,35 @@ class WorkflowShell(QMainWindow):
             self.workflow.set_status(Step.SCAN, StepState.WARNING)
             suffixes = "  ".join(f".{k.value}" for k in self.profile.kinds)
             self.show_banner(
-                "扫描完成，但没有找到可识别的文件", f"认的后缀：{suffixes}", level="warning"
+                "Scan complete, No supported files found", f"recognized suffixes: {suffixes}", level="warning"
             )
         else:
             scan_state = StepState.WARNING if has_issues else StepState.DONE
             self.workflow.set_status(Step.SCAN, scan_state)
 
-        self.log(f"扫描完成：{filtered.n_files} 个数据文件，{len(filtered.groups)} 个样品")
+        self.log(f"Scan complete: {filtered.n_files} data files, {len(filtered.groups)} samples")
         for group in filtered.groups_with_issues():
-            issues = "、".join(str(issue) for issue in group.issues)
-            self.log(f"  ⚠ {group.sample_id}：{issues}")
+            issues = ", ".join(str(issue) for issue in group.issues)
+            self.log(f"  ⚠ {group.sample_id}: {issues}")
 
         self._refresh_gates()
         self._refresh_badges()
 
     def _on_focus_changed(self) -> None:
-        """行选变了：如果之前已经为另一个样品生成过预览，那份预览现在过时了。"""
+        """Row selection changed: The previous sample, has a stale preview."""
         current = self.step3.current_sample_id()
         self._invalidate_if_needed(Step.SCAN, current != self._preview_sample_id)
         self._refresh_gates()
 
     def _on_selection_changed(self) -> None:
-        """勾选范围变了：上一次导出不再代表现在会导出什么。"""
+        """Selection changed: Previous export may be out of date."""
         self._invalidate_if_needed(Step.PARAMS, True)
         self._refresh_gates()
 
-    # ---- step ④ 参数与预览 --------------------------------------------
+    # ---- step ④ Parameters and preview --------------------------------------------
 
     def _on_params_changed(self) -> None:
-        """参数变了：已经生成的预览、以及基于它的导出，都不再代表当前参数。"""
+        """Parameters changed: Existing previews, and derived exports, are out of date."""
         self._invalidate_if_needed(Step.SCAN, True)
         self._refresh_gates()
 
@@ -469,7 +458,7 @@ class WorkflowShell(QMainWindow):
             return
         sample_id = self.step3.current_sample_id()
         if not sample_id or sample_id not in self._inventory.groups:
-            self._warn("请先选择样品", "在第③步表格里点击一行来选择要预览的样品。")
+            self._warn("Select a sample first", "In Step 3 select a sample row to preview.")
             return
         view_key = self.step4.current_view_key()
         kind = next((v.kind for v in self.profile.preview_views if v.key == view_key), None)
@@ -483,15 +472,15 @@ class WorkflowShell(QMainWindow):
         self._preview_kind = kind
         self.workflow.set_status(Step.PARAMS, StepState.IN_PROGRESS)
         self._refresh_badges()
-        self.log(f"生成预览：{sample_id} / {kind}")
+        self.log(f"Generate preview: {sample_id} / {kind}")
 
         if kind is DataKind.WAVELET:
             cmap = str(values.get("wt_cmap", "magma"))
             k_range = (float(values.get("wt_k_min", 0.0)), float(values.get("wt_k_max", 12.0)))
             r_range = (float(values.get("wt_r_min", 0.0)), float(values.get("wt_r_max", 4.0)))
             self._preview_chips = [
-                f"样品 {sample_id}", "类型 .wavelet",
-                f"色标 {cmap}", f"k [{k_range[0]:g}, {k_range[1]:g}]",
+                f"Sample {sample_id}", "Type .wavelet",
+                f"Color scale {cmap}", f"k [{k_range[0]:g}, {k_range[1]:g}]",
                 f"R [{r_range[0]:g}, {r_range[1]:g}]",
             ]
             self.runner.submit(
@@ -505,8 +494,8 @@ class WorkflowShell(QMainWindow):
         style = profile_named(style_name).with_overrides(dpi=dpi)
         self._preview_style = style
         self._preview_chips = [
-            f"样品 {sample_id}", f"类型 .{kind.value}",
-            f"DPI {style.dpi}", f"色板 {style.name}",
+            f"Sample {sample_id}", f"Type .{kind.value}",
+            f"DPI {style.dpi}", f"Palette {style.name}",
         ]
         self.runner.submit("preview", lambda: preview_for_kind(group, kind, profile=style))
 
@@ -514,7 +503,7 @@ class WorkflowShell(QMainWindow):
         self.step4.show_result(result, self._preview_chips)
         params_state = StepState.WARNING if result.warnings else StepState.DONE
         self.workflow.set_status(Step.PARAMS, params_state)
-        self.log(f"预览完成：{result.curve_count} 条曲线")
+        self.log(f"Preview complete: {result.curve_count} curves")
         for note in result.notes:
             self.log(f"  · {note}")
         for warning in result.warnings:
@@ -522,7 +511,7 @@ class WorkflowShell(QMainWindow):
         self._refresh_gates()
         self._refresh_badges()
 
-    # ---- step ⑤ 导出 ---------------------------------------------------
+    # ---- step ⑤ Export ---------------------------------------------------
 
     def _start_export(self) -> None:
         if self._inventory is None:
@@ -532,7 +521,7 @@ class WorkflowShell(QMainWindow):
             return
         products = self.step5.selected_products()
         if "png" not in products:
-            self._warn("没有可执行的产物", "本轮只实现了 PNG 导出，请勾选「PNG 图」。")
+            self._warn("No available outputs", "Select PNG plots to export.")
             return
 
         output_text = self.step2.folder_text()
@@ -561,17 +550,16 @@ class WorkflowShell(QMainWindow):
                 planned.append((sample_id, kind, figures_dir / f"{safe}.png"))
 
         if not planned:
-            self._warn("没有可导出的曲线", "所选样品里没有本工具能绘制的数据类型。")
+            self._warn("No curves to export", "No supported data for the selected samples.")
             return
 
-        # 规范 §7.2：覆盖策略只问一次，整批统一 —— 仅有的两处模态框场景之一。
         overwrite_mode = "overwrite"
         existing = [path for _, _, path in planned if path.exists()]
         if existing:
             choice = QMessageBox.question(
                 self,
-                "文件已存在",
-                f"已有 {len(existing)} 个同名文件。是否全部覆盖？（选择「否」将跳过它们）",
+                "File already exists",
+                f"{len(existing)} files already exist. Overwrite them? Choose No to skip existing files.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
             )
@@ -586,19 +574,17 @@ class WorkflowShell(QMainWindow):
         inventory = self._inventory
 
         def work() -> list[tuple[str, str, str, str]]:
-            # (product, path, status, reason) — 规范 §3.5：结果清单的失败/跳过
-            # 行必须写原因，不能只有一个"失败"字样让人猜.
             rows: list[tuple[str, str, str, str]] = []
             manifest_rows: list[ManifestRow] = []
             total = len(planned)
             for index, (sample_id, kind, path) in enumerate(planned, start=1):
                 label = f"{sample_id}/{kind}"
                 if runner.cancelled or self._export_cancelled:
-                    rows.append((label, str(path), "已取消", "导出被取消"))
+                    rows.append((label, str(path), "Cancelled", "Export cancelled"))
                     continue
                 runner.report_progress(index - 1, total, path.name)
                 if path.exists() and overwrite_mode == "skip":
-                    rows.append((label, str(path), "跳过", "文件已存在，按所选策略跳过"))
+                    rows.append((label, str(path), "Skip", "File already exists, Skipped by policy"))
                     continue
                 group = inventory.groups[sample_id]
                 try:
@@ -614,36 +600,35 @@ class WorkflowShell(QMainWindow):
                         result = preview_for_kind(group, kind, profile=style)
                         params = {"dpi": style.dpi, "style": style.name}
                     if result.curve_count == 0:
-                        reason = "；".join(result.warnings) or "没有可绘制的曲线"
-                        rows.append((label, str(path), "失败", reason))
+                        reason = ". ".join(result.warnings) or "No curves to plot"
+                        rows.append((label, str(path), "Failed", reason))
                         continue
                     atomic_write(path, lambda tmp, fig=result.figure: fig.savefig(
                         tmp, dpi=dpi, facecolor="white"
                     ))
                 except OSError as exc:
-                    # 单个候选失败要继续下一个，不能让整批都倒下（规范 §7.7）。
-                    rows.append((label, str(path), "失败", f"写入失败：{exc}"))
+                    rows.append((label, str(path), "Failed", f"Write failed: {exc}"))
                     continue
                 sources = tuple(f.path for f in group.files_of(kind))
                 manifest_rows.append(ManifestRow(path, sources, params))
-                rows.append((label, str(path), "成功", ""))
-                runner.log(f"已写出 {path.name}")
+                rows.append((label, str(path), "Success", ""))
+                runner.log(f"Written {path.name}")
             runner.report_progress(total, total, "")
             if manifest_rows:
                 append_manifest(manifest_path, manifest_rows)
             return rows
 
-        self.log(f"开始导出，共 {len(planned)} 个文件 → {figures_dir}")
+        self.log(f"Start export, Total {len(planned)} files → {figures_dir}")
         self.runner.submit("export", work)
 
     def _handle_export_finished(self, rows: list[tuple[str, str, str, str]]) -> None:
         output_dir = str(Path(self.step2.folder_text()) / self.profile.key.upper())
         self.step5.show_results(rows, output_dir=output_dir)
         self.step5.set_running(False)
-        succeeded = sum(1 for row in rows if row[2] == "成功")
-        skipped = sum(1 for row in rows if row[2] in ("跳过", "已取消"))
-        failed = sum(1 for row in rows if row[2] == "失败")
-        self.log(f"导出完成：成功 {succeeded} · 跳过 {skipped} · 失败 {failed}")
+        succeeded = sum(1 for row in rows if row[2] == "Success")
+        skipped = sum(1 for row in rows if row[2] in ("Skip", "Cancelled"))
+        failed = sum(1 for row in rows if row[2] == "Failed")
+        self.log(f"Export complete: Success {succeeded} · Skip {skipped} · Failed {failed}")
         export_state = StepState.DONE if failed == 0 else StepState.WARNING
         self.workflow.set_status(Step.EXPORT, export_state)
         self._refresh_badges()
@@ -653,7 +638,7 @@ class WorkflowShell(QMainWindow):
 
     def _cancel_export(self) -> None:
         self._export_cancelled = True
-        self.log("导出取消请求已发出，会在下一个文件边界停止")
+        self.log("Export cancellation requested, Stopping after the current file")
 
     def _open_output_folder(self) -> None:
         output_text = self.step2.folder_text()
@@ -666,12 +651,12 @@ class WorkflowShell(QMainWindow):
     # ---- gating / badges --------------------------------------------------
 
     def _invalidate_if_needed(self, from_step: Step, changed: bool) -> None:
-        """规范's ``⤼``: flag downstream steps stale when something upstream of
+        """standard's ``⤼``: flag downstream steps stale when something upstream of
         them changed after they had already produced a real result.
 
         Deliberately a no-op when nothing downstream has run yet (``NOT_STARTED``)
         or is already flagged (``STALE``) — otherwise every keystroke while
-        still filling in 第②步 or 第④步 would flip badges that were never
+        still filling in Step 2 or Step 4 would flip badges that were never
         meaningful in the first place.  This only repaints badges; it never
         gates a button on its own — :meth:`WorkflowState.gate_reason` reads
         live readiness, not badge state, so a stale export is still available
@@ -715,9 +700,9 @@ class WorkflowShell(QMainWindow):
         output_text = self.step2.folder_text()
         if output_text:
             target = Path(output_text) / self.profile.key.upper()
-            self.step5.set_target(f"将写入 {target}")
+            self.step5.set_target(f"Will write {target}")
         else:
-            self.step5.set_target("请先在第②步选择输出文件夹")
+            self.step5.set_target("In Step 2, choose an output folder")
 
         file_count = 0
         if self._inventory is not None and "png" in self.step5.selected_products():
@@ -727,9 +712,9 @@ class WorkflowShell(QMainWindow):
                 if group:
                     file_count += len(exportable_kinds & set(group.kinds))
         if file_count:
-            self.step5.set_predicted(f"本次将生成 {file_count} 个文件（图 {file_count}）")
+            self.step5.set_predicted(f"Planned output {file_count} files (Plot {file_count})")
         else:
-            self.step5.set_predicted("本次不会生成任何文件")
+            self.step5.set_predicted("No files will be generated")
 
     def _refresh_badges(self) -> None:
         for step in Step:
@@ -739,7 +724,7 @@ class WorkflowShell(QMainWindow):
     # ---- job plumbing -------------------------------------------------
 
     def _on_started(self, name: str) -> None:
-        self.status.showMessage(f"正在执行：{name}")
+        self.status.showMessage(f"Running: {name}")
 
     def _on_finished(self, name: str, result: object) -> None:
         if name == "scan":
@@ -750,7 +735,7 @@ class WorkflowShell(QMainWindow):
             self._handle_export_finished(result)
 
     def _on_failed(self, name: str, message: str, trace: str) -> None:
-        self.log(f"任务失败（{name}）：{message}")
+        self.log(f"Task failed ({name}): {message}")
         self.log(trace.strip())
         if name == "scan":
             self.workflow.set_status(Step.SCAN, StepState.FAILED)
@@ -761,7 +746,7 @@ class WorkflowShell(QMainWindow):
             self.step5.set_running(False)
         self._refresh_badges()
         self._refresh_gates()
-        self.show_banner("操作失败", message, level="error")
+        self.show_banner("Operation failed", message, level="error")
 
     def _set_busy(self, busy: bool) -> None:
         self.step1.set_busy(busy)
@@ -769,11 +754,11 @@ class WorkflowShell(QMainWindow):
         self.step3.set_busy(busy)
         self.step4.set_busy(busy)
         self.step5.set_busy(busy)
-        self.status.showMessage("正在处理…" if busy else "就绪")
+        self.status.showMessage("Processing…" if busy else "Ready")
         self.workflow.readiness.job_running = busy
         self._refresh_gates()
 
-    # ---- session (规范 §8) ----------------------------------------------
+    # ---- session (standard §8) ----------------------------------------------
 
     def _restore_session(self) -> None:
         values = load_workbench(self.profile.key)
@@ -828,7 +813,7 @@ class WorkflowShell(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
         self._save_session()
         if self.runner.busy:
-            self.log("窗口关闭中，正在执行的任务会在下一个检查点停止")
+            self.log("Closing window, Running tasks will stop at the next checkpoint")
         self.runner.shutdown(wait=False)
         super().closeEvent(event)
 
@@ -838,14 +823,14 @@ class WorkflowShell(QMainWindow):
 
 
 class _PathReadout(QLabel):
-    """命令条的只读路径显示：省略号 + hover 全路径 + 点击复制（规范 §2）。"""
+    """Read-only path: Ellipsis + hover Full path + Click to copy (standard §2)."""
 
     def __init__(self, prefix: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._prefix = prefix
         self._full = ""
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("点击复制完整路径")
+        self.setToolTip("Click to copy full path")
         self.set_path("")
 
     def set_path(self, text: str) -> None:
@@ -855,9 +840,9 @@ class _PathReadout(QLabel):
         elided = metrics.elidedText(display, Qt.TextElideMode.ElideMiddle, 240)
         self.setText(f"{self._prefix}{elided}")
         if text:
-            self.setToolTip(f"{text}\n点击复制完整路径")
+            self.setToolTip(f"{text}\n Click to copy full path")
         else:
-            self.setToolTip("尚未选择")
+            self.setToolTip("Not selected yet")
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt naming)
         if self._full:

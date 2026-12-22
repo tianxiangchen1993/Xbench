@@ -67,7 +67,7 @@ def test_export_graph_pngs_writes_one_file_per_page(tmp_path):
 def test_export_graph_pngs_requires_graphs(tmp_path):
     backend = _FakeBackend([])
     session = OriginSession(backend, adopt_existing=True)
-    with pytest.raises(OriginSessionError, match="没有可导出"):
+    with pytest.raises(OriginSessionError, match="No exportable"):
         export_graph_pngs(session, tmp_path / "out")
 
 
@@ -93,7 +93,7 @@ def test_verify_project_roundtrip_detects_mismatch(tmp_path):
     session.save_project(project)
     # After reopen, render a different colour.
     backend._snapshot = [_FakeGraph("G(r)", color=(0, 0, 0))]
-    with pytest.raises(VerificationError, match="像素校验未通过"):
+    with pytest.raises(VerificationError, match="Pixel comparison failed"):
         verify_project_roundtrip(
             session, project, preview, tmp_path / "verify", width_px=64
         )

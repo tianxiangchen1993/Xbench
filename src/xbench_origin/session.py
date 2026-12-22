@@ -69,9 +69,9 @@ def load_originpro() -> OriginBackend:
     try:
         import originpro  # noqa: PLC0415  (deferred on purpose)
     except ImportError as exc:
-        raise OriginUnavailable(f"originpro 包不可用（{exc}）") from exc
+        raise OriginUnavailable(f"originpro package unavailable ({exc})") from exc
     except OSError as exc:  # COM registration problems surface here
-        raise OriginUnavailable(f"Origin COM 组件不可用（{exc}）") from exc
+        raise OriginUnavailable(f"Origin COM component unavailable ({exc})") from exc
     return originpro  # type: ignore[return-value]
 
 
@@ -185,14 +185,14 @@ class OriginSession:
             finally:
                 self._record_creation(completed)
         raise OriginSessionError(
-            "Origin 新建工程失败，请重启 Origin 后重试"
+            "Origin Could not create a project, Restart Origin then retry"
         ) from last_error
 
     def open_project(self, path: Path | str, *, readonly: bool = True) -> None:
         """Open an existing project, read-only by default."""
         path = Path(path)
         if not self._backend.open(str(path.resolve()), readonly=readonly, asksave=False):
-            raise OriginSessionError(f"Origin 未能打开工程：{path}")
+            raise OriginSessionError(f"Origin Unable to open project: {path}")
 
     def save_project(self, path: Path | str) -> Path:
         """Save to ``path`` and confirm a non-empty file actually appeared.
@@ -204,9 +204,9 @@ class OriginSession:
         path.parent.mkdir(parents=True, exist_ok=True)
         ok = self._backend.save(str(path.resolve()))
         if not ok:
-            raise OriginSaveError(path, "Origin 的 save() 返回失败")
+            raise OriginSaveError(path, "Origin of save() reported failure")
         if not path.exists() or path.stat().st_size <= 0:
-            raise OriginSaveError(path, "save() 返回成功，但文件不存在或为空")
+            raise OriginSaveError(path, "save() reported success, file missing or empty")
         return path
 
     def close(self) -> None:
@@ -275,7 +275,7 @@ def transactional_save(
     job = job_id.strip()
     if not job or JOB_ID_PATTERN.fullmatch(job) is None:
         raise ValueError(
-            "job_id 必须是非空的 ASCII 字母、数字、点、下划线或连字符"
+            "job_id must contain ASCII letters, digits, points, underscores or hyphens"
         )
 
     final_output = available_output(requested_output)
@@ -285,10 +285,10 @@ def transactional_save(
     with _cleanup_on_failure(partial):
         result = build(partial)
         if not partial.exists() or partial.stat().st_size <= 0:
-            raise OriginSaveError(partial, "任务结束时没有留下可用的工程文件")
+            raise OriginSaveError(partial, "No valid project file after job completion")
         if final_output.exists():
             raise FileExistsError(
-                f"目标文件在任务运行期间被创建，未覆盖：{final_output}"
+                f"Target created while job was running, Existing file preserved: {final_output}"
             )
         os.replace(partial, final_output)
 

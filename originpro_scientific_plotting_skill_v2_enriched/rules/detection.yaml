@@ -1,0 +1,17 @@
+PDFGET_TOTAL_SCATTERING_FOLDER:
+  priority: 100
+  supported_extensions:
+    - ".iq"
+    - ".sq"
+    - ".fq"
+    - ".gr"
+    - ".lorch.gr"
+    - ".xy"
+    - ".xye"
+  required_action: "run scripts/run_full_data_folder_pipeline.py"
+
+PDF_FIT_REFERENCE:
+  priority: 90
+  required_columns_any:
+    - ["r", "data", "fit", "diff."]
+  assigned_profile: PDF_FIT_REFERENCE

@@ -13,7 +13,7 @@ from xbench_core.readers import (
     read_typed,
 )
 
-# Layouts copied from real files in Group GJJ and CSYG_Li100-Li130.
+# Layouts copied from real files in ExampleBatch and Example.
 GR_TEXT = "0 0\n0.01 0.0637145\n0.02 0.125946\n0.03 0.185348\n"
 XYE_TEXT = (
     "5.291746352463044811e-01\t3.262776427261445497e+04\t2.469462253342991858e+02\n"
@@ -90,7 +90,7 @@ class TestFailures:
         with pytest.raises(DataFormatError) as excinfo:
             read_table(path)
         message = str(excinfo.value)
-        assert "第 3 行" in message
+        assert "Step 3 row" in message
         assert "a.gr" in message
 
     def test_ragged_rows_are_never_silently_dropped(self, tmp_path):
@@ -100,19 +100,19 @@ class TestFailures:
             read_table(path)
 
     def test_empty_file(self, tmp_path):
-        with pytest.raises(DataFormatError, match="没有可解析的数值行"):
+        with pytest.raises(DataFormatError, match="No numeric rows found"):
             read_table(write(tmp_path, "a.gr", "\n\n# only comments\n"))
 
     def test_too_few_columns(self, tmp_path):
-        with pytest.raises(DataFormatError, match="少于所需"):
+        with pytest.raises(DataFormatError, match="fewer than required"):
             read_table(write(tmp_path, "a.gr", GR_TEXT), min_columns=3)
 
     def test_exact_column_contract(self, tmp_path):
-        with pytest.raises(DataFormatError, match="恰好 4 列"):
+        with pytest.raises(DataFormatError, match="exactly 4 Column"):
             read_table(write(tmp_path, "a.fgr", GR_TEXT), exact_columns=4)
 
     def test_missing_file(self, tmp_path):
-        with pytest.raises(DataFormatError, match="无法读取"):
+        with pytest.raises(DataFormatError, match="Cannot read"):
             read_table(tmp_path / "nope.gr")
 
     def test_unknown_column_name(self, tmp_path):
@@ -137,15 +137,15 @@ class TestReadTyped:
         assert kind is DataKind.GR_LORCH
 
     def test_xye_requires_three_columns(self, tmp_path):
-        with pytest.raises(DataFormatError, match="少于所需的 3 列"):
+        with pytest.raises(DataFormatError, match="fewer than required 3 Column"):
             read_typed(write(tmp_path, "s.xye", GR_TEXT))
 
     def test_fgr_with_two_columns_is_rejected(self, tmp_path):
-        with pytest.raises(DataFormatError, match="恰好 4 列"):
+        with pytest.raises(DataFormatError, match="exactly 4 Column"):
             read_typed(write(tmp_path, "s.fgr", GR_TEXT))
 
     def test_unrecognised_extension(self, tmp_path):
-        with pytest.raises(DataFormatError, match="无法识别"):
+        with pytest.raises(DataFormatError, match="Unrecognized"):
             read_typed(write(tmp_path, "s.dat", GR_TEXT))
 
 
@@ -189,5 +189,5 @@ class TestFgrDifferenceConvention:
 
     def test_rejects_a_table_that_is_not_fgr_shaped(self, tmp_path):
         table = read_table(write(tmp_path, "a.gr", GR_TEXT))
-        with pytest.raises(DataFormatError, match="四列"):
+        with pytest.raises(DataFormatError, match="four columns"):
             fgr_difference_convention(table)

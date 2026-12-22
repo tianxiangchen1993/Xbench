@@ -111,7 +111,7 @@ def curves_for_kind(
         try:
             _, table = read_typed(found.path)
         except DataFormatError as exc:
-            warnings.append(f"{found.path.name}：{exc}")
+            warnings.append(f"{found.path.name}: {exc}")
             continue
 
         if kind is DataKind.FGR:
@@ -125,7 +125,7 @@ def curves_for_kind(
         curves.append(Curve(label, x, y, Role.SERIES, index))
 
     if kind is DataKind.GR_LORCH and curves:
-        notes.append("已应用 Lorch 修正 —— 峰宽因此变宽，比较时须与未修正数据区分")
+        notes.append("Applied Lorch correction —— Peaks are broadened, Compare separately with uncorrected data")
     return curves, notes, warnings
 
 
@@ -148,14 +148,14 @@ def _fit_curves(
     convention, stored_offset = fgr_difference_convention(table)
     if convention is DifferenceConvention.UNKNOWN:
         warnings.append(
-            "该 .fgr 的差值列不是简单残差，已按 Gobs − Gcalc 重新计算并标注"
+            "The .fgr difference column is not a simple residual, using Gobs − Gcalc recalculated and annotated"
         )
         residual = obs - calc
     else:
         residual = obs - calc
         notes.append(
-            f"文件中的差值约定为 {convention}（原始偏移 {stored_offset:+.4g}），"
-            "预览按 Gobs − Gcalc 统一重绘"
+            f"Difference convention in file {convention} (Original offset {stored_offset:+.4g}), "
+            "Preview uses Gobs − Gcalc consistent rendering"
         )
 
     offset = profile.difference_offset(
@@ -232,7 +232,7 @@ def build_figure(
         x_limits: Explicit x range.  Wins over ``auto_trim``.
         auto_trim: Apply :func:`auto_x_limits` when no explicit range is given.
     """
-    configure_cjk_fonts()   # idempotent; Chinese sample ids must not become boxes
+    configure_cjk_fonts()   # idempotent; Unicode sample ids must not become boxes
     figure = Figure(figsize=figsize, dpi=100, layout="constrained")
     axes = figure.add_subplot(111)
 
@@ -318,11 +318,11 @@ def preview_for_kind(
     trimmed = x_limits or (auto_x_limits(kind, curves) if auto_trim else None)
     if trimmed is not None and x_limits is None:
         notes.append(
-            f"x 轴已自动裁剪到 {trimmed[0]:.3g}–{trimmed[1]:.3g} Å（信号衰减处），"
-            "可在界面上改为完整范围"
+            f"x axis automatically cropped to {trimmed[0]:.3g}–{trimmed[1]:.3g} Å (signal decay), "
+            "Switch to the full range in the interface"
         )
     if not curves and not warnings:
-        warnings.append("该类型下没有可绘制的曲线")
+        warnings.append("No curves of this type")
     return PreviewResult(
         figure=figure,
         kind=kind,

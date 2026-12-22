@@ -1,4 +1,4 @@
-"""规范 §10: ``WorkbenchProfile`` 必须是纯数据，import 它不能连带 import PySide6。
+"""standard §10: ``WorkbenchProfile`` Use data only, import No dependency on import PySide6.
 
 Run in a fresh subprocess, not in-process: once any other test in this suite
 imports PySide6 (nearly all of them do), ``"PySide6" in sys.modules`` is true

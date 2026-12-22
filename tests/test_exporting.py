@@ -1,4 +1,4 @@
-"""原子写 + manifest.csv —— 规范 §7 导出契约。"""
+"""Atomic write + manifest.csv —— standard §7 Export contract."""
 
 from __future__ import annotations
 

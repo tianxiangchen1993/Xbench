@@ -40,7 +40,7 @@ PDF_PLOT_PAGE_SPECS: Final[tuple[PdfPlotPageSpec, ...]] = (
     PdfPlotPageSpec(
         DataKind.IQ,
         "I(Q) · .iq",
-        "未选择 .iq 文件",
+        "Not selected .iq File",
         "PdfPlotIqCanvas",
         "I(Q) .iq plot",
         PdfPlotRegion.Q,
@@ -48,7 +48,7 @@ PDF_PLOT_PAGE_SPECS: Final[tuple[PdfPlotPageSpec, ...]] = (
     PdfPlotPageSpec(
         DataKind.SQ,
         "S(Q) · .sq",
-        "未选择 .sq 文件",
+        "Not selected .sq File",
         "PdfPlotSqCanvas",
         "S(Q) .sq plot",
         PdfPlotRegion.Q,
@@ -56,7 +56,7 @@ PDF_PLOT_PAGE_SPECS: Final[tuple[PdfPlotPageSpec, ...]] = (
     PdfPlotPageSpec(
         DataKind.FQ,
         "F(Q) · .fq",
-        "未选择 .fq 文件",
+        "Not selected .fq File",
         "PdfPlotFqCanvas",
         "F(Q) .fq plot",
         PdfPlotRegion.Q,
@@ -64,7 +64,7 @@ PDF_PLOT_PAGE_SPECS: Final[tuple[PdfPlotPageSpec, ...]] = (
     PdfPlotPageSpec(
         DataKind.GR,
         "G(r) · .gr",
-        "未选择 .gr 文件",
+        "Not selected .gr File",
         "PdfPlotGrCanvas",
         "G(r) .gr plot",
         PdfPlotRegion.R,
@@ -72,7 +72,7 @@ PDF_PLOT_PAGE_SPECS: Final[tuple[PdfPlotPageSpec, ...]] = (
     PdfPlotPageSpec(
         DataKind.GR_LORCH,
         "Lorch G(r) · .lorch.gr",
-        "未选择 .lorch.gr 文件",
+        "Not selected .lorch.gr File",
         "PdfPlotLorchGrCanvas",
         "Lorch G(r) .lorch.gr plot",
         PdfPlotRegion.R,
@@ -80,7 +80,7 @@ PDF_PLOT_PAGE_SPECS: Final[tuple[PdfPlotPageSpec, ...]] = (
     PdfPlotPageSpec(
         DataKind.FGR,
         "FGR · .fgr",
-        "未选择 .fgr 文件",
+        "Not selected .fgr File",
         "PdfPlotFgrCanvas",
         "FGR .fgr plot",
         PdfPlotRegion.R,
@@ -143,7 +143,7 @@ class PdfPlotPages(QWidget):
 
     def _add_page(self, spec: PdfPlotPageSpec) -> None:
         page = QWidget()
-        page.setAccessibleName(f"{spec.tab_text} 绘图页面")
+        page.setAccessibleName(f"{spec.tab_text} Plot pages")
         layout = QVBoxLayout(page)
         layout.setContentsMargins(8, 8, 8, 8)
         canvas = FigureCanvasQTAgg(Figure(figsize=(5, 4), dpi=100, layout="constrained"))
@@ -151,7 +151,7 @@ class PdfPlotPages(QWidget):
         canvas.setAccessibleName(spec.accessible_name)
         layout.addWidget(canvas)
         index = self.tabs.addTab(page, spec.tab_text)
-        self.tabs.setTabToolTip(index, f"仅显示 {spec.tab_text} 文件")
+        self.tabs.setTabToolTip(index, f"Show only {spec.tab_text} File")
         self._canvases[spec.kind] = canvas
         self._layouts[spec.kind] = layout
         self._indexes[spec.kind] = index

@@ -1,6 +1,6 @@
-"""④ 参数与预览 — 规范 §3.4.
+"""④ Parameters and preview — standard §3.4.
 
-The one place D1 gets fixed: the parameter panel and the "生成预览" primary
+The one place D1 gets fixed: the parameter panel and the "Generate preview" primary
 action live on the same screen, never a Settings tab away.  The chip row under
 the canvas must show values the figure was *actually* built with — the old
 XAS window's hardcoded "k-weight: 2" chip is exactly what this must not repeat.
@@ -39,7 +39,7 @@ __all__ = ["Step4Params"]
 
 
 class Step4Params(QWidget):
-    """左侧参数栏 + 右侧预览画布，一屏一个「生成预览」。"""
+    """Parameters + Preview, One per screen“Generate preview”."""
 
     preview_requested = Signal()
     params_changed = Signal()
@@ -71,7 +71,7 @@ class Step4Params(QWidget):
         holder = QWidget()
         layout = QVBoxLayout(holder)
         layout.setSpacing(12)
-        layout.addWidget(_title("④ 参数与预览"))
+        layout.addWidget(_title("④ Parameters and preview"))
 
         for group in self.profile.parameter_groups:
             box = QGroupBox(group.title)
@@ -154,7 +154,7 @@ class Step4Params(QWidget):
             self._view_group.addButton(button)
             views_row.addWidget(button)
         views_row.addStretch(1)
-        self.preview_button = QPushButton("生成预览")
+        self.preview_button = QPushButton("Generate preview")
         self.preview_button.setProperty("primary", True)
         self.preview_button.clicked.connect(self.preview_requested)
         views_row.addWidget(self.preview_button)
@@ -176,12 +176,12 @@ class Step4Params(QWidget):
         self.chips_label.setWordWrap(True)
         layout.addWidget(self.chips_label)
 
-        self.notes_label = QLabel("尚未生成预览。选择第③步的一个样品，然后点“生成预览”。")
+        self.notes_label = QLabel("No preview yet.In Step 3 choose a sample, then click“Generate preview”.")
         self.notes_label.setObjectName("Hint")
         self.notes_label.setWordWrap(True)
         layout.addWidget(self.notes_label)
 
-        self._show_empty("尚未生成预览")
+        self._show_empty("No preview yet")
         return panel
 
     # ---- field values / validation ----------------------------------------
@@ -201,7 +201,7 @@ class Step4Params(QWidget):
         return values
 
     def set_param_values(self, values: dict[str, Any]) -> None:
-        """Restore session-remembered values (规范 §8) into the widgets."""
+        """Restore session-remembered values (standard §8) into the widgets."""
         for key, widget in self._field_widgets.items():
             if key not in values:
                 continue
@@ -226,7 +226,7 @@ class Step4Params(QWidget):
                 label.setText(error or "")
                 label.setVisible(bool(error))
                 if error and first_error is None:
-                    first_error = f"{param_field.label}：{error}"
+                    first_error = f"{param_field.label}: {error}"
         return first_error
 
     def current_view_key(self) -> str:
@@ -252,8 +252,8 @@ class Step4Params(QWidget):
     def show_result(self, result: PreviewResult, chips: list[str]) -> None:
         self._result = result
         self._install_figure(result.figure)
-        self.chips_label.setText("　·　".join(chips))
-        lines = [f"{result.curve_count} 条曲线"]
+        self.chips_label.setText(" · ".join(chips))
+        lines = [f"{result.curve_count} curves"]
         lines += [f"· {note}" for note in result.notes]
         lines += [f"⚠ {warning}" for warning in result.warnings]
         self.notes_label.setText("\n".join(lines))

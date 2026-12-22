@@ -1,0 +1,24 @@
+id: PDF_FIT_REFERENCE
+family: fitting
+plot_type: fit_with_residual
+columns:
+  x: r
+  data: data
+  fit: fit
+  diff_raw: "diff."
+  diff_plot: diff_shifted
+axis:
+  x_label: "r (Å)"
+  y_label: "G(r) (Å⁻²)"
+  x_range: [2.0, 13.0]
+  y_use_columns: ["data", "fit", "diff_shifted"]
+  hide_y_tick_labels: true
+preprocess:
+  create_shifted_residual: true
+  shifted_residual_column_name: diff_shifted
+  plot_residual_column: diff_shifted
+origin:
+  plot_type: "Line + Symbol"
+  layer_mode: single_layer
+  group: true
+  group_edit_mode: Independent

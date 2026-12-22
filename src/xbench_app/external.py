@@ -7,9 +7,9 @@ inside one interpreter.
 **Which Python they use changed after testing on a second machine.**  Each
 tool's ``.bat`` hunts for an interpreter on the local machine: XAFS-Plotter
 tries the active Conda env, then ``py -3``, then PATH; TOPAS's launcher points
-at a hard-coded ``C:\\Users\\<name>\\.conda\\envs\\topas_gui``.  On a computer
+at a ``machine-specific environment``.  On a computer
 where those were never set up, every one of them fails with a message telling
-you to install Python — which is exactly the "环境不匹配" problem when the
+you to install Python — which is exactly the "Environment mismatch" problem when the
 folder is synced between machines.
 
 So the entry point preferred here is the tool's ``.py``, launched with
@@ -75,7 +75,7 @@ LEGACY_TOOLS: tuple[ExternalTool, ...] = (
     ExternalTool(
         key="xafs",
         name="XAFS-Plotter",
-        description="原 XAS 工具：LCF、小波变换、Word 报告",
+        description="Original XAS Tools: LCF, Wavelet transform, Word Report",
         folder_names=("XAFS-Software",),
         entry_points=("xafs_gui.py", "run_xafs_plotter.bat"),
         modules=("customtkinter", "pandas", "yaml", "docx", "pptx", "openpyxl"),
@@ -89,11 +89,32 @@ LEGACY_TOOLS: tuple[ExternalTool, ...] = (
     ExternalTool(
         key="topas",
         name="TOPAS Lab Console",
-        description="原 Rietveld 工具：多相 HKL、批量导出、Excel 报告",
+        description="Original Rietveld Tools: Multiphase HKL, Batch export, Excel Report",
         folder_names=("TOPAS_data-processing-plot",),
         entry_points=("topas_multiphase_gui.py", "run_topas_multiphase_gui.bat"),
         modules=("PySide6", "pandas", "openpyxl", "reportlab"),
         packages=("PySide6", "pandas", "openpyxl", "reportlab"),
+        optional_modules=("originpro",),
+        optional_packages=("originpro", "pywin32"),
+    ),
+    ExternalTool(
+        key="electrochem",
+        name="Electrochem Research Studio",
+        description="Analyze CHI760E CV, LSV and CP data in a local browser.",
+        # Sits inside xbench itself; also searched next to it for standalone installs.
+        # run.py is preferred: it starts the server on XBench's interpreter and
+        # opens the browser automatically.  Start_Windows.bat is a fallback that
+        # builds its own venv — it works on a machine without XBench's environment.
+        folder_names=("ElectrochemWeb",),
+        entry_points=("run.py", "Start_Windows.bat"),
+        modules=("fastapi", "uvicorn", "numpy", "pandas", "matplotlib", "plotly"),
+        packages=(
+            "fastapi", "uvicorn[standard]", "python-multipart",
+            "numpy", "pandas", "matplotlib", "plotly",
+        ),
+        # originpro enables the OriginPro tab (runs origin_import.py as a
+        # subprocess).  Absent without an Origin licence; the web UI degrades
+        # gracefully (the tab shows an error, the other four tabs still work).
         optional_modules=("originpro",),
         optional_packages=("originpro", "pywin32"),
     ),
@@ -120,7 +141,7 @@ class Detection:
         """True when uv builds the environment from the script's own header.
 
         Then this venv's contents are not the relevant question at all, so no
-        dependency check and no 安装依赖 button.
+        dependency check and no Install dependencies button.
         """
         return len(self.command) >= 3 and self.command[1:3] == ["run", "--script"]
 
@@ -142,7 +163,7 @@ class Detection:
         if not self.found:
             return self.note
         if self.missing:
-            return "缺少依赖：" + "、".join(self.missing)
+            return "Missing dependencies: " + ", ".join(self.missing)
         return ""
 
     @property
@@ -151,10 +172,10 @@ class Detection:
         if not self.found:
             return ""
         if self.uses_uv_script:
-            return "由 uv 按脚本自带的依赖声明运行"
+            return "Uses dependencies declared in the script via uv"
         if self.uses_our_interpreter:
-            return "运行在 XBench 自带的 Python 上"
-        return "使用该工具自己的启动脚本"
+            return "Uses the XBench Python environment"
+        return "Use the tool launcher"
 
     @property
     def optional_note(self) -> str:
@@ -162,8 +183,8 @@ class Detection:
         if not self.found or self.missing or not self.missing_optional:
             return ""
         if "originpro" in self.missing_optional:
-            return "可用，但本环境没有 originpro —— 该工具的 Origin 导出会失败"
-        return "可用，但缺少可选组件：" + "、".join(self.missing_optional)
+            return "Available. Install originpro to enable Origin export."
+        return "Available. Missing optional packages: " + ", ".join(self.missing_optional)
 
     @property
     def display_command(self) -> str:
@@ -221,14 +242,14 @@ def _command_for(entry: Path) -> list[str]:
     2. A plain ``.py`` runs on **this** interpreter.  XBench's venv is created
        automatically on whatever machine it lands on, so the tool stops
        depending on an environment that exists on one computer and not the next.
-       Its packages go in via the 安装依赖 button.
+       Its packages go in via the Install dependencies button.
     3. A ``.bat`` / ``.cmd`` runs directly (see below).
 
     A ``.bat`` / ``.cmd`` is run directly and gets its own console so the
     legacy launcher's diagnostics stay readable.  Wrapping it in
     ``cmd /c start ""`` used to be the approach, but that extra empty-title
     argument does not survive being displayed and re-parsed, which is what
-    produced ``Windows 找不到 '\\' 文件``.
+    produced ``Windows Cannot find '\\' File``.
     """
     suffix = entry.suffix.lower()
     if suffix == ".py":
@@ -263,7 +284,7 @@ def missing_optional_modules(tool: ExternalTool) -> tuple[str, ...]:
     since v0.6.0 the legacy tools run on **XBench's** interpreter, and if
     ``originpro`` was installed into the tool's old per-machine environment
     rather than this one, the tool starts fine and then fails the moment it
-    tries to drive Origin.  That is the失败 you get with no explanation.
+    tries to drive Origin.  That is the Failed you get with no explanation.
     """
     absent: list[str] = []
     for name in tool.optional_modules:
@@ -281,7 +302,7 @@ def _pip_commands(packages: tuple[str, ...]) -> list[list[str]]:
     ``uv venv`` — which is how ``_setup_env.cmd`` builds the environment —
     creates a venv with **no pip in it**.  So ``python -m pip install`` fails
     immediately with ``No module named pip``, which is exactly what
-    「依赖安装失败」 was.  The ``.cmd`` files already knew to prefer ``uv pip``;
+    “Dependency installation failed” was.  The ``.cmd`` files already knew to prefer ``uv pip``;
     this is that same knowledge, in the code that the button actually runs.
 
     Order: ``uv`` if it is on PATH, then ``python -m pip`` (works for a venv
@@ -293,8 +314,8 @@ def _pip_commands(packages: tuple[str, ...]) -> list[list[str]]:
     uv = shutil.which("uv")
     if uv:
         # --link-mode=copy, not uv's default hardlink.  On this group's
-        # machines OneDrive's cloud-files filter driver refuses them:
-        #   os error 396 —— 无法对具有不兼容硬链接的文件执行云操作
+        # machines cloud storage's cloud-files filter driver refuses them:
+        #   os error 396 —— Cloud operation blocked by incompatible hard links
         # which is what killed the customtkinter install half-way through.
         # uv prints this advice itself when the hardlink fails; doing it up
         # front costs a little disk and removes the failure mode.
@@ -347,16 +368,16 @@ def detect(tool: ExternalTool, start: Path | None = None) -> Detection:
                         tool=tool,
                         path=entry,
                         command=command,
-                        note=f"在 {folder} 找到 {entry.name}",
+                        note=f"in {folder} Found {entry.name}",
                         missing=absent,
                         missing_optional=missing_optional_modules(tool) if ours else (),
                     )
             return Detection(
                 tool=tool,
                 path=None,
-                note=f"找到目录 {folder}，但其中没有 {' 或 '.join(tool.entry_points)}",
+                note=f"No entry point in {folder}. Expected {' or '.join(tool.entry_points)}",
             )
-    return Detection(tool=tool, path=None, note="未找到该工具的目录")
+    return Detection(tool=tool, path=None, note="Tool directory not found")
 
 
 def launch(
@@ -373,7 +394,7 @@ def launch(
     Why the two types matter: a Windows path is full of backslashes, and
     round-tripping a list through ``list2cmdline`` and back through
     ``shlex.split`` mangles them — that is the bug behind
-    ``Windows 找不到 '\\' 文件``.  So a detected command is passed through as a
+    ``Windows Cannot find '\\' File``.  So a detected command is passed through as a
     list and never re-parsed, and an edited one is handed to the shell as a
     string so cmd.exe applies its own quoting rules rather than ours.
 
@@ -383,13 +404,13 @@ def launch(
     cannot kill a refinement someone is part-way through.
     """
     if not command or (isinstance(command, str) and not command.strip()):
-        raise ValueError("启动命令为空")
+        raise ValueError("Launch command is empty")
 
     if log_path is not None:
         # Everything the tool prints goes to a file we can show.  With a new
         # console instead, a tool that fails on import prints its traceback and
         # exits — and the console closes with it, so all the user sees is that
-        # nothing happened.  That is「打开失败」with no way to find out why.
+        # nothing happened.  That is“Open failed”with no way to find out why.
         log_path.parent.mkdir(parents=True, exist_ok=True)
         creationflags = 0
         if os.name == "nt":  # pragma: no cover - Windows only

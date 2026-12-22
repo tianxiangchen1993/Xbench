@@ -293,10 +293,10 @@ def parse_identity_mapping(text: str) -> SampleIdentityTable:
         if not line or line.startswith("#"):
             continue
         if "=" not in line:
-            raise ValueError(f"第 {number} 行缺少 '='：{raw!r}")
+            raise ValueError(f"Step {number} row missing '=': {raw!r}")
         source, _, target = line.partition("=")
         source, target = source.strip(), target.strip()
         if not source or not target:
-            raise ValueError(f"第 {number} 行的 '=' 两侧都不能为空：{raw!r}")
+            raise ValueError(f"Step {number} row '=' both sides must be nonempty: {raw!r}")
         table.set(source, target)
     return table

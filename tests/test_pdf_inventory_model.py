@@ -21,7 +21,7 @@ from xbench_core.discovery import FoundFile  # noqa: E402
 from xbench_core.kinds import DataKind, Technique  # noqa: E402
 from xbench_core.pdf_discovery import PdfDiscoveredPath, PdfDiscoveryResult  # noqa: E402
 
-LONG_CJK_PATH: Final = Path("C:/data/样品甲/非常长的中文路径/Sample-qmax20.lorch.gr")
+LONG_CJK_PATH: Final = Path("C:/data/Sample-α/Extended Unicode path/Sample-qmax20.lorch.gr")
 
 
 @pytest.fixture(scope="session")
@@ -31,7 +31,7 @@ def qapp():
     yield app
 
 
-def found(path: Path, kind: DataKind, sample: str = "样品甲") -> FoundFile:
+def found(path: Path, kind: DataKind, sample: str = "Sample Å") -> FoundFile:
     return FoundFile(path=path, kind=kind, sample_id=sample, qmax=20.0, lorch=False)
 
 
@@ -81,17 +81,17 @@ class TestPdfInventoryModel:
 
         row = PdfInventoryRow.from_found_file(
             found(LONG_CJK_PATH, DataKind.GR_LORCH),
-            PdfInventoryReadState(128, PdfInventoryStatus.READY, "读取完成"),
+            PdfInventoryReadState(128, PdfInventoryStatus.READY, "Read complete"),
         )
         model = PdfInventoryModel((row,))
 
         status_index = model.index(0, PdfInventoryColumn.ROWS_STATUS)
         path_index = model.index(0, PdfInventoryColumn.PATH)
 
-        assert model.data(status_index, Qt.ItemDataRole.DisplayRole) == "128 行 · ready"
+        assert model.data(status_index, Qt.ItemDataRole.DisplayRole) == "128 row · ready"
         assert model.data(status_index, STATUS_ROLE) == "ready"
-        assert "读取完成" in model.data(status_index, Qt.ItemDataRole.ToolTipRole)
-        assert "样品甲" in model.data(path_index, Qt.ItemDataRole.AccessibleTextRole)
+        assert "Read complete" in model.data(status_index, Qt.ItemDataRole.ToolTipRole)
+        assert "Sample Å" in model.data(path_index, Qt.ItemDataRole.AccessibleTextRole)
 
     def test_check_role_toggles_visibility_without_changing_identity(self):
         """Given one visible row, when Space toggles it, then identity stays stable."""
@@ -197,8 +197,32 @@ class TestPdfInventoryModel:
         assert elapsed < 2.5
         view.close()
 
+def test_proxy_preserves_checked_rows_and_identity_across_sorts_and_reset(qapp):
+    from PySide6.QtCore import QPersistentModelIndex
+    from xbench_app.pdf_inventory_model import (
+        PdfInventoryColumn, PdfInventoryModel, PdfInventoryProxyModel, PdfInventoryRow,
+    )
 
-
-
-
-
+    rows = [PdfInventoryRow.from_found_file(found(Path(name), DataKind.GR))
+            for name in ("b.gr", "a.gr", "c.gr")]
+    model = PdfInventoryModel(rows)
+    proxy = PdfInventoryProxyModel()
+    proxy.setSourceModel(model)
+    field = PdfInventoryColumn.FILE
+    pinned = QPersistentModelIndex(proxy.index(0, field))
+    proxy.sort(field, Qt.SortOrder.AscendingOrder)
+    assert pinned.row() == 1 and pinned.data() == "b.gr"
+    assert proxy.setData(proxy.index(1, 0), Qt.CheckState.Unchecked, Qt.ItemDataRole.CheckStateRole)
+    assert model.data(model.index(0, 0), Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
+    proxy.sort(PdfInventoryColumn.VISIBILITY, Qt.SortOrder.DescendingOrder)
+    assert pinned.row() == 0
+    for idx in range(model.rowCount()):
+        original = model.index(idx, field)
+        assert proxy.mapToSource(proxy.mapFromSource(original)) == original
+    proxy.sort(field, Qt.SortOrder.DescendingOrder)
+    model.replace_rows(rows[:2])
+    assert not pinned.isValid()
+    assert proxy.rowCount() == 2
+    assert proxy.index(0, field).data() == "b.gr"
+    model.replace_rows([])
+    assert proxy.rowCount() == 0

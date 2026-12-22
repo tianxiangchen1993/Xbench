@@ -39,7 +39,7 @@ class TestSingleSession:
     def test_a_second_service_is_refused(self):
         with (
             OriginService(FakeOrigin()),
-            pytest.raises(OriginConcurrencyError, match="单实例"),
+            pytest.raises(OriginConcurrencyError, match="single instance"),
         ):
             OriginService(FakeOrigin())
 
@@ -86,12 +86,12 @@ class TestOrdering:
 
     def test_a_failing_job_does_not_stop_the_queue(self):
         def boom(_session):
-            raise ValueError("这个任务坏了")
+            raise ValueError("Job failed")
 
         with OriginService(FakeOrigin()) as service:
             bad = service.run(boom)
             good = service.run(lambda s: "ok")
-            with pytest.raises(ValueError, match="坏了"):
+            with pytest.raises(ValueError, match="failed"):
                 bad.result()
             assert good.result() == "ok"
 
@@ -114,7 +114,7 @@ class TestLifecycle:
     def test_submitting_after_shutdown_is_refused(self):
         service = OriginService(FakeOrigin())
         service.shutdown()
-        with pytest.raises(RuntimeError, match="已关闭"):
+        with pytest.raises(RuntimeError, match="Closed"):
             service.run(lambda s: None)
 
     def test_visibility_changes_go_through_the_queue(self):
@@ -137,7 +137,7 @@ class TestUnavailableOrigin:
         """Origin missing must fail a job with a clear message, not at import."""
 
         def broken_loader():
-            raise OriginUnavailable("originpro 包不可用（测试）")
+            raise OriginUnavailable("originpro package unavailable (Test)")
 
         service = OriginService.__new__(OriginService)
         # Build with the real constructor but a loader that fails.
@@ -148,7 +148,7 @@ class TestUnavailableOrigin:
         try:
             with (
                 OriginService() as live,
-                pytest.raises(OriginUnavailable, match="originpro 包不可用"),
+                pytest.raises(OriginUnavailable, match="originpro package unavailable"),
             ):
                 live.run_sync(lambda s: s.new_project())
         finally:
@@ -156,7 +156,7 @@ class TestUnavailableOrigin:
         del service
 
     def test_the_message_names_the_three_things_to_check(self):
-        message = str(OriginUnavailable("测试"))
+        message = str(OriginUnavailable("Test"))
         assert "OriginPro 2021" in message
         assert "3.12" in message
         assert "CSV/Excel" in message

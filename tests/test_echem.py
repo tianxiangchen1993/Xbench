@@ -49,13 +49,13 @@ def test_echem_registration_is_idempotent_and_sniffs_chi(tmp_path: Path) -> None
 
     lsv_file = tmp_path / "lsv_sample.txt"
     lsv_file.write_text(
-        "Nov. 16, 2026\nLinear Sweep Voltammetry\nInstrument Model: CHI760E\n"
+        "Synthetic example\nLinear Sweep Voltammetry\nInstrument Model: CHI760E\n"
         "Scan Rate (V/s) = 0.005\nPotential/V, Current/A\n0.50, 0.0010\n0.70, 0.0030\n",
         encoding="utf-8",
     )
     cp_file = tmp_path / "cp_hold.txt"
     cp_file.write_text(
-        "Nov. 16, 2026\nMulti-Current Steps\nInstrument Model: CHI760E\n"
+        "Synthetic example\nMulti-Current Steps\nInstrument Model: CHI760E\n"
         "T1 (s) = 3600\ni1 (V) = 0.01\nTime/sec, Potential/V\n0.0, 1.45\n1800.0, 1.48\n",
         encoding="utf-8",
     )
@@ -71,12 +71,12 @@ def test_lsv_interpolation_no_extrapolation_and_pre_post_pairing(tmp_path: Path)
     sample_dir = tmp_path / "CatA"
     sample_dir.mkdir()
     (sample_dir / "01_lsv_init.txt").write_text(
-        "Nov. 16, 2026\nLinear Sweep Voltammetry\nInstrument Model: CHI760E\n"
+        "Synthetic example\nLinear Sweep Voltammetry\nInstrument Model: CHI760E\n"
         "Potential/V, Current/A\n0.6, 0.001\n0.8, 0.003\n",
         encoding="utf-8",
     )
     (sample_dir / "03_lsv_after_cp.txt").write_text(
-        "Nov. 16, 2026\nLinear Sweep Voltammetry\nInstrument Model: CHI760E\n"
+        "Synthetic example\nLinear Sweep Voltammetry\nInstrument Model: CHI760E\n"
         "Potential/V, Current/A\n0.6, 0.0012\n0.8, 0.0036\n",
         encoding="utf-8",
     )

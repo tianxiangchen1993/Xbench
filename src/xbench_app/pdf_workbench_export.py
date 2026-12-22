@@ -51,7 +51,7 @@ def choose_report_destination(
     suffix = f".{fmt.value}"
     name, _ = QFileDialog.getSaveFileName(
         parent,
-        "导出当前视图",
+        "Export current view",
         f"pdf-report{suffix}",
         f"{fmt.value.upper()} (*{suffix})",
     )
@@ -64,8 +64,8 @@ def choose_report_destination(
         return target, False
     answer = QMessageBox.question(
         parent,
-        "确认覆盖",
-        f"文件已存在：\n{target}\n\n是否覆盖？",
+        "Confirm overwrite",
+        f"File already exists: \n{target}\n\n Overwrite?",
     )
     if answer != QMessageBox.StandardButton.Yes:
         return None

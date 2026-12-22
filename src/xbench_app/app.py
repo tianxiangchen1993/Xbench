@@ -34,18 +34,18 @@ def runtime_problem(
 
     if not is_64bit:
         return (
-            "当前 Python 是 32 位。originpro 需要 64 位 CPython，"
-            "请改用 64 位解释器。"
+            "Current Python Yes 32 bit.originpro Requires 64 bit CPython, "
+            "Use 64 bit interpreter."
         )
     if version < (3, 11):
         return (
-            f"当前 Python 是 {version[0]}.{version[1]}，XBench 需要 3.11 或更高"
-            f"（Origin 导出需要恰好 {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]}）。"
+            f"Current Python Yes {version[0]}.{version[1]}, XBench Requires 3.11 or later"
+            f" (Origin Export requires exactly {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]})."
         )
     if strict and version != REQUIRED_PYTHON:
         return (
-            f"当前 Python 是 {version[0]}.{version[1]}，"
-            f"Origin 导出需要 {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]} 64 位。"
+            f"Current Python Yes {version[0]}.{version[1]}, "
+            f"Origin Export requires {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]} 64 bit."
         )
     return None
 
@@ -54,9 +54,9 @@ def origin_runtime_note() -> str | None:
     """A note about the Origin path on this interpreter, if it is not ideal."""
     if sys.version_info[:2] != REQUIRED_PYTHON:
         return (
-            f"注意：当前 Python {sys.version_info.major}.{sys.version_info.minor} "
-            f"不是 {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]}，"
-            "OriginPro 导出将不可用（预览与 PNG 导出不受影响）。"
+            f"Note: Current Python {sys.version_info.major}.{sys.version_info.minor} "
+            f"is not {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]}, "
+            "OriginPro export will be unavailable (Preview and PNG export remain available)."
         )
     return None
 
@@ -64,8 +64,8 @@ def origin_runtime_note() -> str | None:
 def main(argv: list[str] | None = None) -> int:
     problem = runtime_problem()
     if problem is not None:
-        print(f"XBench 无法启动：{problem}", file=sys.stderr)
-        print(f"当前解释器：{sys.executable}", file=sys.stderr)
+        print(f"XBench Cannot start: {problem}", file=sys.stderr)
+        print(f"Current interpreter: {sys.executable}", file=sys.stderr)
         return 2
 
     from PySide6.QtWidgets import QApplication
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
 
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName("XBench")
-    app.setOrganizationName("PolyU ABCT")
+    app.setOrganizationName("XBench")
 
     window = LauncherWindow()
     # The launcher has a status bar, not an activity log; per-run detail belongs
@@ -94,11 +94,11 @@ def main(argv: list[str] | None = None) -> int:
         window.status.showMessage(note)
     print(f"[INFO] Python {sys.version.split()[0]}  {sys.executable}")
     if cjk_font:
-        print(f"[INFO] 图中中文使用字体：{cjk_font}")
+        print(f"[INFO] Unicode font for figures: {cjk_font}")
     else:
         print(
-            "[WARN] 未找到中文字体，图中的中文会显示为方框。"
-            "Windows 上请确认 Microsoft YaHei 或 SimHei 可用。",
+            "[WARN] No compatible font found. Some characters may appear as boxes. "
+            "Check the installed fonts on Windows.",
             file=sys.stderr,
         )
     window.show()

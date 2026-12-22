@@ -1,0 +1,43 @@
+"""Theme constants and appearance setup for the XAFS Plotter GUI."""
+from __future__ import annotations
+
+import customtkinter as ctk
+
+APP_TITLE = "XAFS Plotter"
+DEFAULT_CONFIG = "config.yaml"
+DEFAULT_DATA_ROOT = "input"
+DEFAULT_OUTPUT_ROOT = "output"
+ORIGIN_SKIP_WARNING_PREFIX = "Origin project skipped:"
+
+FONT_UI = "Segoe UI"
+FONT_MONO = "Consolas"
+
+APP_BG = "#eef3f8"
+TITLE_BG = "#0b1120"
+SIDEBAR_BG = "#111827"
+SIDEBAR_MUTED = "#cbd5e1"
+SIDEBAR_ACTIVE = "#1d4ed8"
+SURFACE = "#ffffff"
+SURFACE_MUTED = "#f6f8fc"
+SURFACE_CONTAINER = "#e7edf5"
+SURFACE_CONTAINER_HIGH = "#dce5f0"
+SURFACE_CONTAINER_HIGHEST = "#cfd9e6"
+INK = "#111827"
+INK_MUTED = "#4b5563"
+PRIMARY = "#0f57d7"
+PRIMARY_HOVER = "#0b45ad"
+PRIMARY_CONTAINER = "#dbe8ff"
+SECONDARY_CONTAINER = "#fff4d6"
+ACCENT = "#b45309"
+SUCCESS = "#0f766e"
+WARNING = "#b45309"
+ERROR = "#ba1a1a"
+BORDER = "#c9d3e1"
+LOG_BG = "#07111f"
+LOG_BORDER = "#1d3557"
+
+
+ctk.set_appearance_mode("light")
+ctk.set_default_color_theme("blue")
+
+__all__ = ['ACCENT', 'APP_BG', 'APP_TITLE', 'BORDER', 'DEFAULT_CONFIG', 'DEFAULT_DATA_ROOT', 'DEFAULT_OUTPUT_ROOT', 'ERROR', 'FONT_MONO', 'FONT_UI', 'INK', 'INK_MUTED', 'LOG_BG', 'LOG_BORDER', 'ORIGIN_SKIP_WARNING_PREFIX', 'PRIMARY', 'PRIMARY_CONTAINER', 'PRIMARY_HOVER', 'SECONDARY_CONTAINER', 'SIDEBAR_ACTIVE', 'SIDEBAR_BG', 'SIDEBAR_MUTED', 'SUCCESS', 'SURFACE', 'SURFACE_CONTAINER', 'SURFACE_CONTAINER_HIGH', 'SURFACE_CONTAINER_HIGHEST', 'SURFACE_MUTED', 'TITLE_BG', 'WARNING']

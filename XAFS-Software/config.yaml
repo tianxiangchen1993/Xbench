@@ -1,0 +1,60 @@
+project:
+  name: XAFS Plotter
+  data_root: input
+  output_root: output
+discovery:
+  exclude_dirs:
+  - .git
+  - .venv
+  - assets
+  - build
+  - dist
+  - docs
+  - output
+  - batch_xafs_outputs*
+  - tests
+  - xafs_software
+plots:
+  dpi: 600
+  figure_width: 10
+  figure_height: 7
+  k_range:
+  - 0.0
+  - 12.0
+  r_range:
+  - 0.0
+  - 4.0
+  k_weight: 3
+  wt_r_min: 1.0
+  wt_r_max: 6.0
+  wt_cmap: magma
+wavelet_transform:
+  k_min: 2.0
+  k_max: 12.0
+  delta_k: null
+  r_min: 0.5
+  r_max: 4.0
+  delta_r: null
+  k_weight: 0
+  wavelet: morlet
+  sigma: 1.0
+  eta: 10.0
+  n_order: 100
+  compatibility_mode: true
+report:
+  name: xafs_report.md
+lcf:
+  enabled: true
+  label_mode: original
+  fix_headers: false
+origin:
+  enabled: false
+  filename: xafs_project.opju
+  show_app: true
+  new_project_asksave: false
+  # merged panel graphs: EKR side by side, all WT in a labelled grid,
+  # EXAFS fits as k|R pairs (wiki originpro-code-rules.md)
+  merged_panels: true
+  export_merged_png: true
+  # The default slide range is 0–6 Å. Remove this override to use plots.r_range.
+  merged_r_range: [0.0, 6.0]

@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 # Re-exported for backward compatibility — moved to xbench_origin so a
-# Qt-free consumer (WorkbenchProfile, 规范 §10) can read this one fact
+# Qt-free consumer (WorkbenchProfile, standard §10) can read this one fact
 # without dragging PySide6 in as a side effect of the import.
 from xbench_origin.export_status import ORIGIN_EXPORT_PENDING_REASON, ORIGIN_EXPORT_READY
 
@@ -51,33 +51,33 @@ class ExportPane(QWidget):
         layout.addWidget(self._png_group())
         layout.addWidget(self._origin_group())
 
-        layout.addWidget(_bold("导出记录"))
+        layout.addWidget(_bold("Export log"))
         self.log_list = QListWidget()
         layout.addWidget(self.log_list, 1)
 
     def _png_group(self) -> QGroupBox:
-        box = QGroupBox("PNG 批量导出（不需要 OriginPro）")
+        box = QGroupBox("PNG Batch export (No need for OriginPro)")
         outer = QVBoxLayout(box)
 
         row = QHBoxLayout()
-        row.addWidget(QLabel("输出目录"))
+        row.addWidget(QLabel("Output directory"))
         self.png_dir_edit = QLineEdit()
-        self.png_dir_edit.setPlaceholderText("每个样品的每种数据类型各输出一张 PNG")
+        self.png_dir_edit.setPlaceholderText("One plot per sample and data type PNG")
         row.addWidget(self.png_dir_edit, 1)
-        browse = QPushButton("浏览…")
+        browse = QPushButton("Browse…")
         browse.clicked.connect(self._browse_png_dir)
         row.addWidget(browse)
         outer.addLayout(row)
 
         options = QHBoxLayout()
-        self.png_hint = QLabel("请先选择输出目录")
+        self.png_hint = QLabel("Output directory required")
         self.png_hint.setObjectName("Hint")
         outer.addWidget(self.png_hint)
-        self.all_samples = QCheckBox("导出全部样品（不勾选则只导出当前选中的样品）")
+        self.all_samples = QCheckBox("Export all samples (Clear to export only the current sample)")
         self.all_samples.setChecked(True)
         options.addWidget(self.all_samples)
         options.addStretch(1)
-        self.png_button = QPushButton("导出 PNG")
+        self.png_button = QPushButton("Export PNG")
         self.png_button.setProperty("primary", True)
         self.png_button.clicked.connect(self._emit_png)
         options.addWidget(self.png_button)
@@ -87,28 +87,28 @@ class ExportPane(QWidget):
         return box
 
     def _origin_group(self) -> QGroupBox:
-        box = QGroupBox("OriginPro 工程导出（需要 Windows + OriginPro）")
+        box = QGroupBox("OriginPro Project export (Requires Windows + OriginPro)")
         outer = QVBoxLayout(box)
 
-        self.origin_status = QLabel("尚未检测 OriginPro。详细说明会写入下方的活动记录。")
+        self.origin_status = QLabel("Not checked OriginPro.See the activity log for details.")
         self.origin_status.setWordWrap(True)
         self.origin_status.setMinimumHeight(40)
         self.origin_status.setProperty("state", "neutral")
         outer.addWidget(self.origin_status)
 
         row = QHBoxLayout()
-        self.check_button = QPushButton("检测 OriginPro")
+        self.check_button = QPushButton("Detect OriginPro")
         self.check_button.clicked.connect(self.origin_check_requested)
         row.addWidget(self.check_button)
         row.addStretch(1)
         outer.addLayout(row)
 
         path_row = QHBoxLayout()
-        path_row.addWidget(QLabel("输出工程"))
+        path_row.addWidget(QLabel("Output project"))
         self.opju_edit = QLineEdit()
-        self.opju_edit.setPlaceholderText("目标已存在时会自动编号，绝不覆盖")
+        self.opju_edit.setPlaceholderText("Existing files get a numbered suffix, Existing files are preserved")
         path_row.addWidget(self.opju_edit, 1)
-        browse = QPushButton("浏览…")
+        browse = QPushButton("Browse…")
         browse.clicked.connect(self._browse_opju)
         path_row.addWidget(browse)
         outer.addLayout(path_row)
@@ -119,11 +119,11 @@ class ExportPane(QWidget):
         outer.addWidget(self.origin_hint)
 
         options = QHBoxLayout()
-        self.verify_check = QCheckBox("保存后重开工程并逐像素校验")
+        self.verify_check = QCheckBox("Reopen and compare pixels after saving")
         self.verify_check.setChecked(True)
         options.addWidget(self.verify_check)
         options.addStretch(1)
-        self.origin_button = QPushButton("导出 Origin 工程")
+        self.origin_button = QPushButton("Export Origin Project")
         self.origin_button.setEnabled(False)
         self.origin_button.clicked.connect(self._emit_origin)
         options.addWidget(self.origin_button)
@@ -135,19 +135,19 @@ class ExportPane(QWidget):
     # ---- behaviour ------------------------------------------------------
 
     def _browse_png_dir(self) -> None:  # pragma: no cover - needs a real dialog
-        chosen = QFileDialog.getExistingDirectory(self, "选择 PNG 输出目录")
+        chosen = QFileDialog.getExistingDirectory(self, "Select PNG Output directory")
         if chosen:
             self.png_dir_edit.setText(chosen)
 
     def _browse_opju(self) -> None:  # pragma: no cover - needs a real dialog
         chosen, _ = QFileDialog.getSaveFileName(
-            self, "保存 Origin 工程", "", "Origin 工程 (*.opju)"
+            self, "Save Origin Project", "", "Origin Project (*.opju)"
         )
         if chosen:
             self.opju_edit.setText(chosen)
 
     def _refresh_png_enabled(self) -> None:
-        """Enable 导出 PNG only with a directory, and say so when there is none.
+        """Enable Export PNG only with a directory, and say so when there is none.
 
         The button used to be enabled always and return silently on an empty
         path — a primary action that does nothing and says nothing is
@@ -155,8 +155,8 @@ class ExportPane(QWidget):
         """
         ready = bool(self.png_dir_edit.text().strip())
         self.png_button.setEnabled(ready)
-        self.png_hint.setText("" if ready else "请先选择输出目录")
-        self.png_button.setToolTip("" if ready else "请先选择 PNG 输出目录")
+        self.png_hint.setText("" if ready else "Output directory required")
+        self.png_button.setToolTip("" if ready else "Select a PNG output directory first")
 
     def _emit_png(self) -> None:
         directory = self.png_dir_edit.text().strip()
@@ -193,9 +193,9 @@ class ExportPane(QWidget):
         if not ORIGIN_EXPORT_READY:
             reason = ORIGIN_EXPORT_PENDING_REASON
         elif not self._origin_ready:
-            reason = "本机未检测到 OriginPro"
+            reason = "Not detected on this device OriginPro"
         elif not self.opju_edit.text().strip():
-            reason = "请先选择输出工程路径"
+            reason = "Choose a project output path first"
         else:
             reason = ""
         self.origin_button.setToolTip(reason)

@@ -51,7 +51,7 @@ class FakeOrigin:
         self._record("set_show")
         if self.fail_show_times > 0:
             self.fail_show_times -= 1
-            raise RuntimeError("Origin 未响应 set_show")
+            raise RuntimeError("Origin Not responding set_show")
         self.visible = visible
         self.po = self.po or object()
 
@@ -59,7 +59,7 @@ class FakeOrigin:
         self._record("new")
         if self.fail_new_times > 0:
             self.fail_new_times -= 1
-            raise RuntimeError("Origin 新建工程失败")
+            raise RuntimeError("Origin Could not create a project")
         self.po = self.po or object()
         return object()
 

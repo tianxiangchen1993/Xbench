@@ -1,0 +1,21 @@
+id: nature_like
+font:
+  family: Arial
+  axis_title_size: 14
+  tick_label_size: 10
+  legend_size: 10
+axis:
+  line_width: 1.0
+  full_frame: true
+line:
+  data_width: 1.2
+  fit_width: 1.6
+  residual_width: 0.8
+palette:
+  pink: "#ff2f67"
+  green: "#7fbf00"
+  gray: "#b8b8b8"
+  blue: "#1f77b4"
+  orange: "#ff7f0e"
+  purple: "#9467bd"
+  black: "#000000"

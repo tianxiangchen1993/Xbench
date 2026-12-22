@@ -8,7 +8,7 @@ from enum import IntEnum, StrEnum
 from pathlib import Path
 from typing import Final, assert_never
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from xbench_core.discovery import FoundFile
 from xbench_core.kinds import DataKind, Technique, spec_for
@@ -104,7 +104,7 @@ class PdfInventoryModel(QAbstractTableModel):
     """Scalable native model for PDF file inventory rows."""
 
     _headers: Final[tuple[str, ...]] = (
-        "显示", "文件", "样品", "类型", "Qmax", "行数 / 状态", "路径",
+        "Show", "File", "Sample", "Type", "Qmax", "Rows / Status", "Path",
     )
 
     def __init__(self, rows: Sequence[PdfInventoryRow] = ()) -> None:
@@ -208,7 +208,7 @@ class PdfInventoryModel(QAbstractTableModel):
     def _display(self, row: PdfInventoryRow, column: PdfInventoryColumn) -> str:
         match column:
             case PdfInventoryColumn.VISIBILITY:
-                return "显示" if row.visible else "隐藏"
+                return "Show" if row.visible else "Hide"
             case PdfInventoryColumn.FILE:
                 return row.path.name
             case PdfInventoryColumn.SAMPLE:
@@ -218,7 +218,7 @@ class PdfInventoryModel(QAbstractTableModel):
             case PdfInventoryColumn.QMAX:
                 return "—" if row.qmax is None else f"{row.qmax:g}"
             case PdfInventoryColumn.ROWS_STATUS:
-                rows = "—" if row.read.row_count is None else f"{row.read.row_count} 行"
+                rows = "—" if row.read.row_count is None else f"{row.read.row_count} row"
                 return f"{rows} · {row.read.status.value}"
             case PdfInventoryColumn.PATH:
                 return str(row.path)
@@ -228,7 +228,7 @@ class PdfInventoryModel(QAbstractTableModel):
     def _tooltip(self, row: PdfInventoryRow, column: PdfInventoryColumn) -> str:
         text = self._display(row, column)
         if column == PdfInventoryColumn.SAMPLE:
-            return f"{text}\n点击样品名称，成组显示该样品的全部数据"
+            return f"{text}\n Click a sample name, to view all of its data"
         if column == PdfInventoryColumn.ROWS_STATUS and row.read.detail:
             return f"{text}\n{row.read.detail}"
         return text
@@ -269,29 +269,120 @@ class PdfInventoryModel(QAbstractTableModel):
                 assert_never(unreachable)
 
 
-class PdfInventoryProxyModel(QSortFilterProxyModel):
-    """Sort proxy with numeric roles and deterministic tie-breaking."""
+class PdfInventoryProxyModel(QAbstractTableModel):
+    """Map the flat file list without moving source rows or losing selection.
 
-    def lessThan(self, left: QModelIndex, right: QModelIndex) -> bool:
+    Build sort keys in one pass. Calling Python from Qt for every comparison
+    makes large inventories slow to open on some platforms.
+    """
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._source = None
+        self._order: list[int] = []
+        self._inverse: list[int] = []
+        self._field = -1
+        self._descending = False
+
+    def setSourceModel(self, source: PdfInventoryModel | None) -> None:
+        previous = self.sourceModel()
+        if previous is source:
+            return
+        self.beginResetModel()
+        if previous is not None:
+            previous.modelAboutToBeReset.disconnect(self._before_reset)
+            previous.modelReset.disconnect(self._after_reset)
+            previous.dataChanged.disconnect(self._changed)
+        self._source = source
+        if source is not None:
+            source.modelAboutToBeReset.connect(self._before_reset)
+            source.modelReset.connect(self._after_reset)
+            source.dataChanged.connect(self._changed)
+        self._rebuild()
+        self.endResetModel()
+
+    def _before_reset(self) -> None:
+        self.beginResetModel()
+
+    def _after_reset(self) -> None:
+        self._rebuild()
+        self.endResetModel()
+
+    def _rebuild(self) -> None:
         source = self.sourceModel()
-        if isinstance(source, PdfInventoryModel):
-            column = PdfInventoryColumn(left.column())
-            left_value = source.sort_value_at(left.row(), column)
-            right_value = source.sort_value_at(right.row(), column)
-            left_id = source.identity_at(left.row())
-            right_id = source.identity_at(right.row())
-        else:
-            left_value = left.data(SORT_ROLE)
-            right_value = right.data(SORT_ROLE)
-            left_id = str(left.data(IDENTITY_ROLE))
-            right_id = str(right.data(IDENTITY_ROLE))
-        if left_value is None or right_value is None:
-            if left_value is None and right_value is None:
-                return left_id < right_id
-            return right_value is None
-        if left_value == right_value:
-            return left_id < right_id
-        return left_value < right_value
+        total = source.rowCount() if source is not None else 0
+        rows = list(range(total))
+        if self._field >= 0 and total:
+            field = PdfInventoryColumn(self._field)
+
+            def key(row: int):
+                value = source.sort_value_at(row, field)
+                return value is None, value, source.identity_at(row)
+
+            rows.sort(key=key, reverse=self._descending)
+        self._order = rows
+        self._inverse = [0] * total
+        for destination, original in enumerate(rows):
+            self._inverse[original] = destination
+
+    def rowCount(self, parent: QModelIndex = ROOT_INDEX) -> int:
+        return 0 if parent.isValid() else len(self._order)
+
+    def columnCount(self, parent: QModelIndex = ROOT_INDEX) -> int:
+        source = self.sourceModel()
+        return 0 if parent.isValid() or source is None else source.columnCount()
+
+    def sourceModel(self):
+        return self._source
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        return self.mapToSource(index).data(role)
+
+    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
+        if not self._source:
+            return False
+        return self._source.setData(self.mapToSource(index), value, role)
+
+    def flags(self, index):
+        return self.mapToSource(index).flags()
+
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        if self._source is not None:
+            return self._source.headerData(section, orientation, role)
+        return None
+
+    def mapToSource(self, index: QModelIndex) -> QModelIndex:
+        if not index.isValid() or index.model() is not self or index.row() >= len(self._order):
+            return QModelIndex()
+        return self.sourceModel().index(self._order[index.row()], index.column())
+
+    def mapFromSource(self, index: QModelIndex) -> QModelIndex:
+        if not index.isValid() or index.model() is not self.sourceModel():
+            return QModelIndex()
+        if index.row() >= len(self._inverse):
+            return QModelIndex()
+        return self.index(self._inverse[index.row()], index.column())
+
+    def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:
+        if column < -1 or column >= self.columnCount():
+            return
+        self.layoutAboutToBeChanged.emit()
+        original = self.persistentIndexList()
+        sources = [self.mapToSource(index) for index in original]
+        self._field = column
+        self._descending = order == Qt.SortOrder.DescendingOrder
+        self._rebuild()
+        self.changePersistentIndexList(original, [self.mapFromSource(index) for index in sources])
+        self.layoutChanged.emit()
+
+    def _changed(self, first: QModelIndex, last: QModelIndex, roles: list[int]) -> None:
+        if first.column() <= self._field <= last.column():
+            self.sort(self._field, Qt.SortOrder.DescendingOrder if self._descending
+                      else Qt.SortOrder.AscendingOrder)
+        for row in range(first.row(), last.row() + 1):
+            target = self._inverse[row]
+            self.dataChanged.emit(self.index(target, first.column()),
+                                  self.index(target, last.column()), roles)
 
 
 _STATUS_RANK: Final = {status: rank for rank, status in enumerate(PdfInventoryStatus)}

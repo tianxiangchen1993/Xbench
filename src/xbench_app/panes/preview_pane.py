@@ -68,28 +68,28 @@ class PreviewPane(QWidget):
         frame_layout.addWidget(self.canvas, 1)
         layout.addWidget(frame, 1)
 
-        self.notes_label = QLabel("选择样品与数据类型，然后点“生成预览”。")
+        self.notes_label = QLabel("Select a sample and data type, then click“Generate preview”.")
         self.notes_label.setObjectName("Hint")
         self.notes_label.setWordWrap(True)
         layout.addWidget(self.notes_label)
 
-        self._show_empty("尚未扫描数据目录")
+        self._show_empty("No data directory scanned")
 
     def _controls(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(8)
-        row.addWidget(QLabel("样品"))
+        row.addWidget(QLabel("Sample"))
         self.sample_combo = QComboBox()
         self.sample_combo.setMinimumWidth(200)
         self.sample_combo.currentTextChanged.connect(self._sample_changed)
         row.addWidget(self.sample_combo)
 
-        row.addWidget(QLabel("数据类型"))
+        row.addWidget(QLabel("Data type"))
         self.kind_combo = QComboBox()
         self.kind_combo.setMinimumWidth(150)
         row.addWidget(self.kind_combo)
 
-        row.addWidget(QLabel("样式"))
+        row.addWidget(QLabel("Style"))
         self.profile_combo = QComboBox()
         # publication first: it is the default, and a combo's first entry is
         # what most users will accept without thinking about it.
@@ -99,11 +99,11 @@ class PreviewPane(QWidget):
         row.addWidget(self.profile_combo)
 
         row.addStretch(1)
-        self.preview_button = QPushButton("生成预览")
+        self.preview_button = QPushButton("Generate preview")
         self.preview_button.setProperty("primary", True)
         self.preview_button.clicked.connect(self._emit_preview)
         row.addWidget(self.preview_button)
-        self.save_button = QPushButton("保存 PNG…")
+        self.save_button = QPushButton("Save PNG…")
         self.save_button.setEnabled(False)
         self.save_button.clicked.connect(self.save_requested)
         row.addWidget(self.save_button)
@@ -112,18 +112,18 @@ class PreviewPane(QWidget):
     def _range_controls(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(8)
-        self.auto_range = QCheckBox("自动裁剪 x 轴到信号区")
+        self.auto_range = QCheckBox("Auto-crop x axis to the signal range")
         self.auto_range.setChecked(True)
         self.auto_range.toggled.connect(self._toggle_range)
         row.addWidget(self.auto_range)
 
-        row.addWidget(QLabel("x 从"))
+        row.addWidget(QLabel("x From"))
         self.x_min = QDoubleSpinBox()
         self.x_min.setRange(-1e6, 1e6)
         self.x_min.setDecimals(3)
         self.x_min.setEnabled(False)
         row.addWidget(self.x_min)
-        row.addWidget(QLabel("到"))
+        row.addWidget(QLabel("to"))
         self.x_max = QDoubleSpinBox()
         self.x_max.setRange(-1e6, 1e6)
         self.x_max.setDecimals(3)
@@ -147,7 +147,7 @@ class PreviewPane(QWidget):
         self.sample_combo.blockSignals(False)
         self._sample_changed(self.sample_combo.currentText())
         if not inventory.sample_ids:
-            self._show_empty("扫描没有发现任何样品")
+            self._show_empty("No samples found in scan")
 
     def _sample_changed(self, sample_id: str) -> None:
         self.kind_combo.clear()
@@ -230,7 +230,7 @@ class PreviewPane(QWidget):
         self._install_figure(result.figure)
         self.save_button.setEnabled(True)
 
-        lines: list[str] = [f"{result.curve_count} 条曲线"]
+        lines: list[str] = [f"{result.curve_count} curves"]
         lines += [f"· {note}" for note in result.notes]
         lines += [f"⚠ {warning}" for warning in result.warnings]
         self.notes_label.setText("\n".join(lines))
@@ -245,8 +245,8 @@ class PreviewPane(QWidget):
 
         Both halves matter.  It used to call ``self.figure.clear()`` on the
         figure it had *adopted from the result*, while leaving ``_result``
-        pointing at that now-blank figure — so 保存 PNG… stayed enabled, wrote
-        a picture of this sentence, and logged 已保存 as if it were data.
+        pointing at that now-blank figure — so Save PNG… stayed enabled, wrote
+        a picture of this sentence, and logged Saved as if it were data.
         """
         self._result = None
         self._result_profile = ""

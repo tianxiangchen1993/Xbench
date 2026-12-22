@@ -1,9 +1,9 @@
-"""③ 扫描与选样 — 规范 §3.3.
+"""③ Scan and select — standard §3.3.
 
 Selection is deliberately two-track, carried over from the TOPAS discovery
-layer this platform is unifying: clicking a row (or its 样品 name) chooses the
-*focus* sample for 第④步's preview; the checkbox column chooses the *scope*
-第⑤步 exports.  A row that cannot be batched (its kind is not one this
+layer this platform is unifying: clicking a row (or its Sample name) chooses the
+*focus* sample for Step 4's preview; the checkbox column chooses the *scope*
+Step 5 exports.  A row that cannot be batched (its kind is not one this
 pipeline can plot) keeps its checkbox disabled but is never hidden — the user
 has to be able to see why it was left out.
 """
@@ -34,11 +34,11 @@ __all__ = ["Step3Scan"]
 #: Full words, matching scan_pane.py's ISSUE_TEXT so the same problem reads the
 #: same way whether the user is looking at the old window or this one.
 ISSUE_TEXT: dict[IssueCode, str] = {
-    IssueCode.MISSING_QMAX: "缺少 Q_max",
-    IssueCode.NO_DATASETS: "没有数据文件",
-    IssueCode.DUPLICATE_NAME: "存在同名文件",
-    IssueCode.MIXED_TECHNIQUES: "包含多种技术",
-    IssueCode.FGR_WITHOUT_OBSERVED: "有拟合结果但缺少对应的实测数据",
+    IssueCode.MISSING_QMAX: "Missing Q_max",
+    IssueCode.NO_DATASETS: "No data files",
+    IssueCode.DUPLICATE_NAME: "Duplicate file names",
+    IssueCode.MIXED_TECHNIQUES: "Multiple techniques",
+    IssueCode.FGR_WITHOUT_OBSERVED: "Fit found without corresponding measurements",
 }
 
 
@@ -70,7 +70,7 @@ class _DiscoveryModel(QAbstractTableModel):
         self.rows = []
         for sample_id in inventory.sample_ids:
             group = inventory.groups[sample_id]
-            group_reason = "、".join(ISSUE_TEXT.get(i, str(i)) for i in group.issues)
+            group_reason = ", ".join(ISSUE_TEXT.get(i, str(i)) for i in group.issues)
             for found in group.files:
                 checkable = found.kind in plottable
                 reasons = [text for text in (group_reason,) if text]
@@ -81,9 +81,9 @@ class _DiscoveryModel(QAbstractTableModel):
                         sample_id=sample_id,
                         found=found,
                         checkable=checkable,
-                        checked=checkable,  # 规范:「推荐项默认勾选」— 可批量的行默认勾选
-                        status="就绪" if checkable else "不支持",
-                        reason="；".join(reasons),
+                        checked=checkable, # standard:“Recommended items selected”— Eligible rows selected
+                        status="Ready" if checkable else "Unsupported",
+                        reason=". ".join(reasons),
                     )
                 )
         self.endResetModel()
@@ -121,7 +121,7 @@ class _DiscoveryModel(QAbstractTableModel):
             return self._text_for(row, key)
         if role == Qt.ItemDataRole.ToolTipRole:
             if row.reason:
-                return f"问题：{row.reason}\n{row.found.path}"
+                return f"Issues: {row.reason}\n{row.found.path}"
             return str(row.found.path)
         return None
 
@@ -171,7 +171,7 @@ def _human_size(size_bytes: int) -> str:
 
 
 class Step3Scan(QWidget):
-    """扫描按钮 + 摘要 + 发现表 + 检查器。"""
+    """Scan button + Summary + Results table + Inspector."""
 
     scan_requested = Signal()
     focus_changed = Signal()
@@ -189,24 +189,24 @@ class Step3Scan(QWidget):
         layout.setSpacing(12)
 
         header = QHBoxLayout()
-        header.addWidget(_title("③ 扫描与选样"))
+        header.addWidget(_title("③ Scan and select"))
         header.addStretch(1)
-        self.scan_button = QPushButton("扫描")
+        self.scan_button = QPushButton("Scan")
         self.scan_button.setProperty("primary", True)
         self.scan_button.clicked.connect(self.scan_requested)
         header.addWidget(self.scan_button)
         layout.addLayout(header)
 
-        self.summary_label = QLabel("尚未扫描")
+        self.summary_label = QLabel("No scan yet")
         self.summary_label.setObjectName("Hint")
         self.summary_label.setWordWrap(True)
         layout.addWidget(self.summary_label)
 
         toolbar = QHBoxLayout()
-        select_all = QPushButton("全选")
+        select_all = QPushButton("Select all")
         select_all.clicked.connect(lambda: self._set_all_checked(True))
         toolbar.addWidget(select_all)
-        clear = QPushButton("清空")
+        clear = QPushButton("Clear")
         clear.clicked.connect(lambda: self._set_all_checked(False))
         toolbar.addWidget(clear)
         toolbar.addStretch(1)
@@ -231,10 +231,10 @@ class Step3Scan(QWidget):
         inspector = QWidget()
         inspector_layout = QVBoxLayout(inspector)
         inspector_layout.setContentsMargins(0, 0, 0, 0)
-        inspector_layout.addWidget(_title("检查器"))
+        inspector_layout.addWidget(_title("Inspector"))
         self.inspector = QPlainTextEdit()
         self.inspector.setReadOnly(True)
-        self.inspector.setPlainText("点击一行查看细节")
+        self.inspector.setPlainText("Select a row to see details")
         inspector_layout.addWidget(self.inspector, 1)
         inspector.setMinimumWidth(300)
         inspector.setMaximumWidth(420)
@@ -251,23 +251,23 @@ class Step3Scan(QWidget):
         self, inventory: Inventory, plottable: set, unsupported_reason: str
     ) -> None:
         self._scanned_once = True
-        self.scan_button.setText("重新扫描")
+        self.scan_button.setText("Rescan")
         self.model.load(inventory, plottable, unsupported_reason)
         self.table.resizeColumnsToContents()
         parts = [
-            f"{inventory.n_files} 个候选",
-            f"{len(inventory.groups)} 个样品",
+            f"{inventory.n_files} candidates",
+            f"{len(inventory.groups)} samples",
         ]
         with_issues = len(inventory.groups_with_issues())
         if with_issues:
-            parts.append(f"{with_issues} 个有问题")
+            parts.append(f"{with_issues} with issues")
         if inventory.unrecognised:
-            parts.append(f"{len(inventory.unrecognised)} 个未识别文件")
+            parts.append(f"{len(inventory.unrecognised)} unrecognized files")
         if not inventory.groups:
             suffixes = "  ".join(f".{k.value}" for k in self.profile.kinds)
-            self.summary_label.setText(f"扫描完成：没有找到可识别的文件（认的后缀：{suffixes}）")
+            self.summary_label.setText(f"Scan complete: No supported files found (recognized suffixes: {suffixes})")
         else:
-            self.summary_label.setText("　·　".join(parts))
+            self.summary_label.setText(" · ".join(parts))
         self.selection_changed.emit()
         self.focus_changed.emit()
 
@@ -275,37 +275,37 @@ class Step3Scan(QWidget):
         self.summary_label.setText(text)
 
     def clear_results(self, message: str) -> None:
-        """规范's ``⤼``: an upstream change (a new data folder) must not leave
+        """standard's ``⤼``: an upstream change (a new data folder) must not leave
         stale rows sitting here looking selectable.  Without this, checked/
         focused state from the old scan survived a folder change, the export
-        gate stayed satisfied from stale row counts, and 开始导出 did nothing
+        gate stayed satisfied from stale row counts, and Start export did nothing
         (``self._inventory`` was already ``None``) with zero on-screen sign
-        that anything was wrong — the exact silent failure 规范 §4 forbids.
+        that anything was wrong — the exact silent failure standard §4 forbids.
         """
         self.model.beginResetModel()
         self.model.rows = []
         self.model.endResetModel()
-        self.inspector.setPlainText("点击一行查看细节")
+        self.inspector.setPlainText("Select a row to see details")
         self.summary_label.setText(message)
         self.selection_changed.emit()
         self.focus_changed.emit()
 
     def _on_row_changed(self, current: QModelIndex, _previous: QModelIndex) -> None:
         if not current.isValid():
-            self.inspector.setPlainText("点击一行查看细节")
+            self.inspector.setPlainText("Select a row to see details")
             self.focus_changed.emit()
             return
         row = self.model.rows[current.row()]
         found = row.found
         lines = [
-            f"样品：{row.sample_id}",
-            f"文件：{found.path.name}",
-            f"类型：.{found.kind.value}",
-            f"大小：{_human_size(found.size_bytes)}",
-            f"路径：{found.path}",
+            f"Sample: {row.sample_id}",
+            f"File: {found.path.name}",
+            f"Type: .{found.kind.value}",
+            f"Size: {_human_size(found.size_bytes)}",
+            f"Path: {found.path}",
         ]
         if row.reason:
-            lines.append(f"问题：{row.reason}")
+            lines.append(f"Issues: {row.reason}")
         self.inspector.setPlainText("\n".join(lines))
         self.focus_changed.emit()
 

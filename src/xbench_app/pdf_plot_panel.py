@@ -117,27 +117,27 @@ class PdfPlotPanel(QWidget):
     def _controls(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(8)
-        row.addWidget(QLabel("显示"))
+        row.addWidget(QLabel("Show"))
         self.mode_combo = QComboBox()
         self.mode_combo.setObjectName("PdfPlotModeCombo")
         self.mode_combo.setAccessibleName("PDF plot display mode")
         self.mode_combo.addItems([PdfViewMode.OVERLAY.value, PdfViewMode.STACK.value])
         self.mode_combo.currentTextChanged.connect(self._mode_changed)
         row.addWidget(self.mode_combo)
-        row.addWidget(QLabel("r 从"))
+        row.addWidget(QLabel("r From"))
         self.r_min = make_spin("PdfPlotRMinSpin", 0.0)
         self.r_max = make_spin("PdfPlotRMaxSpin", 20.0)
         row.addWidget(self.r_min)
-        row.addWidget(QLabel("到"))
+        row.addWidget(QLabel("to"))
         row.addWidget(self.r_max)
-        self.apply_range_button = make_button("应用", "PdfPlotApplyRangeButton")
+        self.apply_range_button = make_button("Apply", "PdfPlotApplyRangeButton")
         self.apply_range_button.clicked.connect(self._apply_range_from_controls)
         row.addWidget(self.apply_range_button)
-        self.reset_range_button = make_button("重置", "PdfPlotResetRangeButton")
+        self.reset_range_button = make_button("Reset", "PdfPlotResetRangeButton")
         self.reset_range_button.clicked.connect(self.reset_r_range)
         row.addWidget(self.reset_range_button)
         row.addStretch(1)
-        self.export_button = make_button("导出 PNG…", "PdfPlotExportButton")
+        self.export_button = make_button("Export PNG…", "PdfPlotExportButton")
         self.export_button.setProperty("primary", True)
         self.export_button.clicked.connect(self._emit_export)
         row.addWidget(self.export_button)
@@ -151,7 +151,7 @@ class PdfPlotPanel(QWidget):
     def set_busy(self, busy: bool) -> None:
         self._busy = busy
         if busy:
-            self._set_state(PdfPlotVisualState.LOADING, "正在加载 PDF 曲线…")
+            self._set_state(PdfPlotVisualState.LOADING, "Loading PDF Curve…")
             self.export_button.setEnabled(False)
             return
         self._render_current()
@@ -160,12 +160,12 @@ class PdfPlotPanel(QWidget):
         """Apply an r viewport, keeping the last valid axes on rejection."""
         r_kind = first_kind(self._payload, PdfPlotRegion.R)
         if r_kind is None:
-            self._show_error("没有 r 空间曲线可应用范围")
+            self._show_error("No r space curves support range changes")
             return
         try:
             self._view_state = update_r_range(self._view_state, r_kind, (start, stop))
         except PdfRangeError as exc:
-            self._show_error(f"r 范围无效：{exc.reason}。请让 stop 大于 start。")
+            self._show_error(f"r Invalid range: {exc.reason}.Set stop above start.")
             return
         self._render_current()
 
@@ -179,7 +179,7 @@ class PdfPlotPanel(QWidget):
         self.pages.clear()
         self.warning_label.clear()
         self.warning_label.setToolTip("")
-        self._set_state(PdfPlotVisualState.EMPTY, "未选择 PDF 曲线")
+        self._set_state(PdfPlotVisualState.EMPTY, "Not selected PDF Curve")
 
     def _apply_range_from_controls(self) -> None:
         self.set_r_range(self.r_min.value(), self.r_max.value())
@@ -217,24 +217,24 @@ class PdfPlotPanel(QWidget):
         warnings = payload_warnings(self._payload)
         if warnings:
             self._show_warnings(warnings)
-            self._set_state(PdfPlotVisualState.PARTIAL_WARNING, "已显示，部分文件有警告")
+            self._set_state(PdfPlotVisualState.PARTIAL_WARNING, "Displayed, Some files have warnings")
             return
         self.warning_label.clear()
         self.warning_label.setToolTip("")
-        self._set_state(PdfPlotVisualState.READY, "已显示选中的 PDF 曲线")
+        self._set_state(PdfPlotVisualState.READY, "Showing selected PDF Curve")
 
     def _show_error(self, message: str) -> None:
-        full = message.strip() or "未知错误"
+        full = message.strip() or "Unknown error"
         self.warning_label.setText(f"[error] {full.splitlines()[0]}")
         self.warning_label.setToolTip(full)
-        self._set_state(PdfPlotVisualState.ERROR, "需要修正后才能继续")
+        self._set_state(PdfPlotVisualState.ERROR, "Correct the issue to continue")
 
     def _show_warnings(self, warnings: tuple[str, ...]) -> None:
         full = "\n".join(warnings)
         first = warnings[0].splitlines()[0]
-        summary = f"[warning] {len(warnings)} 条警告 · {first}"
+        summary = f"[warning] {len(warnings)} warnings · {first}"
         if len(warnings) > 1:
-            summary += " · 完整内容见活动记录"
+            summary += " · See the activity log for details"
         self.warning_label.setText(summary)
         self.warning_label.setToolTip(full)
 

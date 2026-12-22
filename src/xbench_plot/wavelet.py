@@ -7,7 +7,7 @@ export is a long-format ``(k, R, magnitude)`` grid, one magnitude column per
 transformed spectrum — not an ``(x, y)`` series — so it gets its own reader and
 figure builder instead of being forced through ``curves_for_kind``.
 
-规范 note: every spectrum column in the file is drawn at once, on one shared
+standard note: every spectrum column in the file is drawn at once, on one shared
 colour scale, as a grid of panels — never just one column picked from a
 dropdown.  That mirrors XAFS-Software's ``_write_wt_multipanel`` (the batch
 pipeline's "all data" mode), not its interactive single-column preview, because
@@ -104,7 +104,7 @@ def wavelet_spectra(path: Path | str) -> list[WaveletSpectrum]:
         z = table.column(index)
         if np.count_nonzero(np.isfinite(z)) < 4:
             continue  # not enough points to be a real WT column, not a header artefact
-        label = table.columns[index] if table.named_columns else f"第 {index - 1} 组"
+        label = table.columns[index] if table.named_columns else f"Step {index - 1} Group"
         k_values, r_values, grid = _pivot(k_all, r_all, z)
         if k_values.size < 2 or r_values.size < 2:
             continue
@@ -112,9 +112,9 @@ def wavelet_spectra(path: Path | str) -> list[WaveletSpectrum]:
 
     if not spectra:
         raise DataFormatError(
-            "小波变换文件里没有可用的数据列",
+            "No data columns in the wavelet file",
             path=path,
-            expected="至少一列有限的幅值数据（第 3 列起），且 k/R 至少各有 2 个取值",
+            expected="At least one finite magnitude column (Step 3 starting at column), and k/R at least 2 values",
         )
     return spectra
 
@@ -126,11 +126,11 @@ def preview_wavelet(
     k_range: tuple[float, float] = DEFAULT_K_RANGE,
     r_range: tuple[float, float] = DEFAULT_R_RANGE,
 ) -> WaveletPreviewResult:
-    """Every spectrum in every 小波变换 file of this sample, one shared colour
-    scale, as a grid of panels — the "全部数据都要预览" behaviour."""
+    """Every spectrum in every Wavelet transform file of this sample, one shared colour
+    scale, as a grid of panels — the "Preview all data" behaviour."""
     files = group.files_of(DataKind.WAVELET)
     if not files:
-        return WaveletPreviewResult(figure=_empty_figure("没有小波变换文件"), curve_count=0)
+        return WaveletPreviewResult(figure=_empty_figure("No wavelet files"), curve_count=0)
 
     warnings: list[str] = []
     panels: list[tuple[str, WaveletSpectrum]] = []
@@ -139,11 +139,11 @@ def preview_wavelet(
             for spectrum in wavelet_spectra(found.path):
                 panels.append((found.path.name, spectrum))
         except DataFormatError as exc:
-            warnings.append(f"{found.path.name}：{exc}")
+            warnings.append(f"{found.path.name}: {exc}")
 
     if not panels:
         return WaveletPreviewResult(
-            figure=_empty_figure("小波变换文件读取失败"), curve_count=0, warnings=warnings
+            figure=_empty_figure("Could not read wavelet file"), curve_count=0, warnings=warnings
         )
 
     vmax = max(float(np.nanmax(spectrum.magnitude)) for _name, spectrum in panels)
@@ -177,7 +177,7 @@ def preview_wavelet(
         colorbar = figure.colorbar(mappable, ax=axes.ravel().tolist(), shrink=0.85, pad=0.02)
         colorbar.set_label("Magnitude |W(R,k)|")
 
-    notes = [f"{len(panels)} 组小波变换数据，色标 0–{vmax:.3g} 共用"]
+    notes = [f"{len(panels)} wavelet datasets, Color scale 0–{vmax:.3g} shared"]
     return WaveletPreviewResult(
         figure=figure, curve_count=len(panels), notes=notes, warnings=warnings
     )

@@ -69,24 +69,24 @@ def build_pdf_workbench_ui(
     root.setSpacing(12)
 
     commands = QHBoxLayout()
-    open_files = _button("添加文件…", "PdfOpenFilesButton", "添加 PDF 数据文件")
-    open_folder = _button("添加目录…", "PdfOpenFolderButton", "添加 PDF 数据目录")
-    clear = _button("清空", "PdfClearButton", "清空当前 PDF 工作区")
-    export = _button("导出报告…", "PdfExportButton", "导出当前选择的 PDF 报告")
+    open_files = _button("Add files…", "PdfOpenFilesButton", "Add PDF Data file")
+    open_folder = _button("Add directory…", "PdfOpenFolderButton", "Add PDF Data directory")
+    clear = _button("Clear", "PdfClearButton", "Clear current PDF Workspace")
+    export = _button("Export report…", "PdfExportButton", "Export selected PDF Report")
     export.setProperty("primary", True)
     export.setEnabled(False)
     export_origin = _button(
-        "导出 OriginPro…",
+        "Export OriginPro…",
         "PdfOriginExportButton",
-        "将当前选择导出为 OriginPro 工程",
+        "Export selection as OriginPro Project",
     )
     export_origin.setEnabled(False)
     export_menu = QMenu(export)
     for fmt, label in (
-        (ReportFormat.PNG, "PNG 图像…"),
+        (ReportFormat.PNG, "PNG Image…"),
         (ReportFormat.PPTX, "PowerPoint…"),
         (ReportFormat.DOCX, "Word…"),
-        (ReportFormat.HTML, "离线 HTML…"),
+        (ReportFormat.HTML, "Offline HTML…"),
     ):
         action = export_menu.addAction(label)
         action.setData(fmt.value)
@@ -101,8 +101,8 @@ def build_pdf_workbench_ui(
 
     table = QTableView()
     table.setObjectName("PdfInventoryTable")
-    table.setAccessibleName("PDF 文件清单")
-    table.setAccessibleDescription("点击样品名称可成组显示该样品的全部数据")
+    table.setAccessibleName("PDF File inventory")
+    table.setAccessibleDescription("Select a sample name to view all its data")
     table.setModel(proxy)
     table.setAlternatingRowColors(True)
     table.setSortingEnabled(True)
@@ -115,9 +115,9 @@ def build_pdf_workbench_ui(
 
     inspector = QPlainTextEdit()
     inspector.setObjectName("PdfInspector")
-    inspector.setAccessibleName("PDF 文件检查器")
+    inspector.setAccessibleName("PDF File inspector")
     inspector.setReadOnly(True)
-    inspector.setPlaceholderText("选择文件后显示路径、类型、Qmax 和读取状态")
+    inspector.setPlaceholderText("Select a file to see its path, Type, Qmax and read status")
     inspector.setMaximumWidth(320)
 
     workspace = QSplitter(Qt.Orientation.Horizontal)
@@ -131,17 +131,17 @@ def build_pdf_workbench_ui(
 
     activity = QPlainTextEdit()
     activity.setObjectName("PdfActivityLog")
-    activity.setAccessibleName("PDF 活动记录")
+    activity.setAccessibleName("PDF Activity log")
     activity.setReadOnly(True)
     activity.setMaximumBlockCount(1000)
-    summary = QLabel("0 个文件 · 0 个可绘制 · 就绪")
+    summary = QLabel("0 files · 0 plottable · Ready")
     summary.setObjectName("PdfWorkspaceSummary")
-    summary.setAccessibleName("PDF 工作区状态")
+    summary.setAccessibleName("PDF Workspace status")
 
     lower = QWidget()
     lower_layout = QVBoxLayout(lower)
     lower_layout.setContentsMargins(0, 0, 0, 0)
-    lower_layout.addWidget(QLabel("活动记录"))
+    lower_layout.addWidget(QLabel("Activity log"))
     lower_layout.addWidget(activity)
 
     vertical = QSplitter(Qt.Orientation.Vertical)
@@ -195,24 +195,24 @@ def _select_sample_group(
 def choose_pdf_files(parent: QWidget) -> tuple[Path, ...]:
     names, _ = QFileDialog.getOpenFileNames(
         parent,
-        "添加 PDF 数据文件",
+        "Add PDF Data file",
         "",
-        "PDF 数据 (*.iq *.sq *.fq *.gr *.fgr);;所有文件 (*)",
+        "PDF Data (*.iq *.sq *.fq *.gr *.fgr);;All files (*)",
     )
     return tuple(Path(name) for name in names)
 
 
 def choose_pdf_folder(parent: QWidget) -> tuple[Path, ...]:
-    name = QFileDialog.getExistingDirectory(parent, "添加 PDF 数据目录")
+    name = QFileDialog.getExistingDirectory(parent, "Add PDF Data directory")
     return (Path(name),) if name else ()
 
 
 def choose_origin_destination(parent: QWidget) -> Path | None:
     chosen, _ = QFileDialog.getSaveFileName(
         parent,
-        "导出 OriginPro 工程",
+        "Export OriginPro Project",
         "",
-        "OriginPro 工程 (*.opju)",
+        "OriginPro Project (*.opju)",
     )
     if not chosen:
         return None
@@ -246,10 +246,10 @@ def format_pdf_inspector(
         lines.extend(
             (
                 row.path.name,
-                f"样品：{row.sample_id}",
-                f"类型：{row.kind.value}",
-                f"Qmax：{row.qmax if row.qmax is not None else '—'}",
-                f"状态：{row.read.status.value} / {row.read.row_count or '—'} 行",
+                f"Sample: {row.sample_id}",
+                f"Type: {row.kind.value}",
+                f"Qmax: {row.qmax if row.qmax is not None else '—'}",
+                f"Status: {row.read.status.value} / {row.read.row_count or '—'} row",
                 str(row.path),
                 row.read.detail,
                 "",

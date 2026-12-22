@@ -306,7 +306,7 @@ class TestPluginLoading:
         assert not by_name["broken"].ok and "broken on purpose" in by_name["broken"].error
         assert not by_name["missing"].ok and "ModuleNotFoundError" in by_name["missing"].error
         assert by_name["uvvis"].ok                   # the others still load
-        assert "加载失败" in by_name["broken"].describe()
+        assert "Load failed" in by_name["broken"].describe()
 
     def test_loading_again_does_not_register_again(self, registry):
         _CALLS.clear()

@@ -5,10 +5,7 @@ REM
 REM  The venv lives OUTSIDE this folder, under
 REM      %LOCALAPPDATA%\XBench\venv
 REM  because a virtualenv records the ABSOLUTE path of its Python.
-REM  A .venv inside a OneDrive-synced folder gets replaced by the
-REM  copy from whichever machine synced last, and then points at an
-REM  interpreter that does not exist here.  That is what produced:
-REM      No Python at 'C:\Users\tianx\AppData\Roaming\uv\python\...'
+REM  Use a per-machine environment to keep interpreter paths local.
 REM
 REM  ASCII only: cmd.exe mis-tokenises non-ASCII inside quoted
 REM  arguments after chcp 65001.
@@ -43,7 +40,7 @@ if not exist "%PY%" (
     echo   %ENV_ROOT%
     echo.
     REM --clear replaces an existing directory. Without it uv refuses when a
-    REM stale folder survives rmdir, which happens when OneDrive holds a lock
+    REM stale folder survives rmdir, which happens when cloud storage holds a lock
     REM on cloud-only placeholder files.
     uv venv --clear --python 3.12 "%ENV_ROOT%"
     if errorlevel 1 (

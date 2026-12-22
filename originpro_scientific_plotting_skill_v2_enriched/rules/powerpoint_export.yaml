@@ -1,0 +1,20 @@
+POWERPOINT_EMBEDDED_EXPORT:
+  purpose: "Send Origin graph pages to PowerPoint as editable embedded Origin OLE objects."
+  requirements:
+    windows: true
+    originpro: true
+    powerpoint: true
+    pywin32: true
+  origin_graph_detection:
+    preferred_api: "op.graph_list('p', True)"
+    fallback_api:
+      - "op.pages('g')"
+      - "op.find_graph('Graph1')"
+  paste_method:
+    origin_copy: "clipboard {graph_name}"
+    powerpoint_paste: "Shapes.PasteSpecial(DataType=10)"
+  acceptance_tests:
+    - "PPTX file is generated."
+    - "Each Origin graph becomes one PowerPoint slide."
+    - "Double-click embedded graph opens OriginPro."
+    - "Graph edits in Origin update PowerPoint."

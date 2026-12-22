@@ -69,7 +69,7 @@ def load_pdf_inputs(paths: tuple[Path, ...]) -> PdfLoadResult:
     discovery = discover_pdf_inputs(paths, excludes=DEFAULT_EXCLUDES)
     entries: list[PdfLoadedEntry] = []
     issues = [
-        f"{rejected.path.name}：{_reject_text(rejected.reason.value)}"
+        f"{rejected.path.name}: {_reject_text(rejected.reason.value)}"
         for rejected in discovery.rejected
     ]
     for accepted in discovery.accepted:
@@ -81,7 +81,7 @@ def load_pdf_inputs(paths: tuple[Path, ...]) -> PdfLoadResult:
             )
             warnings = (*table.warnings, *curve_warnings)
             if not curves:
-                reason = warnings[0] if warnings else "没有可绘制曲线"
+                reason = warnings[0] if warnings else "No curves to plot"
                 raise DataFormatError(reason, path=found.path)
         except DataFormatError as exc:
             detail = str(exc)
@@ -96,7 +96,7 @@ def load_pdf_inputs(paths: tuple[Path, ...]) -> PdfLoadResult:
                     )
                 )
             )
-            issues.append(f"{found.path.name}：{detail}")
+            issues.append(f"{found.path.name}: {detail}")
             continue
         status = PdfInventoryStatus.WARNING if warnings else PdfInventoryStatus.READY
         row = PdfInventoryRow.from_found_file(
@@ -142,7 +142,7 @@ def _freeze_curve(curve: Curve) -> Curve:
 
 def _reject_text(reason: str) -> str:
     return {
-        "missing": "路径不存在",
-        "non_file": "不是普通文件",
-        "unsupported": "不支持；仅接受 .iq/.sq/.fq/.gr/.lorch.gr/.fgr",
+        "missing": "Path does not exist",
+        "non_file": "Not a regular file",
+        "unsupported": "Unsupported. Accepted formats .iq/.sq/.fq/.gr/.lorch.gr/.fgr",
     }[reason]

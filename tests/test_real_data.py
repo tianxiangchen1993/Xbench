@@ -149,4 +149,4 @@ class TestRealScan:
         assert multi, "the staged set should contain a sample with XRD + total scattering"
 
     def test_summary_renders(self, inventory):
-        assert "扫描根目录" in inventory.summary()
+        assert "Scan root" in inventory.summary()

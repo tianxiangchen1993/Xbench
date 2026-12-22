@@ -36,9 +36,9 @@ class DataFormatError(XBenchError):
             location = str(self.path)
             if line_number is not None:
                 location = f"{location}:{line_number}"
-            parts.append(f"文件：{location}")
+            parts.append(f"File: {location}")
         if expected:
-            parts.append(f"期望：{expected}")
+            parts.append(f"Expected: {expected}")
         super().__init__("\n".join(parts))
 
 

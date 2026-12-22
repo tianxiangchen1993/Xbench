@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "xbench"
 version = "0.7.3"
-description = "XBench — 同步辐射数据工作台：XAS / XRD / TOPAS / PDF / OriginPro 的统一处理平台"
+description = "XBench - scientific data analysis for XAS, XRD, PDF and electrochemistry"
 readme = "README.md"
 # 3.12+.  Only the Origin extra is tied to 3.12 (originpro does not support
 # 3.13), via the marker below; the Windows setup scripts still create a 3.12

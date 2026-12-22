@@ -1,0 +1,63 @@
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-neutral/theme.css';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+}
+
+.od-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.od-scroll {
+  overflow: auto;
+  min-height: 0;
+}
+
+.od-preview-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: var(--spacing-2);
+  border: 1px solid var(--color-neutral);
+  border-radius: var(--radius-container, 8px);
+  background: #ffffff;
+}
+
+.od-preview-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 52vh;
+  object-fit: contain;
+}
+
+.od-log {
+  margin: 0;
+  padding: var(--spacing-3);
+  max-height: 220px;
+  overflow: auto;
+  border-radius: var(--radius-container, 8px);
+  background: var(--color-background-muted);
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.od-mono {
+  font-family: Consolas, 'Courier New', monospace;
+}

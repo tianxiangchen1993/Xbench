@@ -1,0 +1,16 @@
+__pycache__/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.omo/
+
+# Generated Origin projects and previews
+*.opju
+preview_png/
+**/verification_artifacts/
+**/verification/
+
+# OPJU data exports
+**/opju_import_*/
+**/opju_*.csv
+**/opju_*.parquet

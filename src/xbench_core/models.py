@@ -54,8 +54,8 @@ class Probe:
     def __post_init__(self) -> None:
         if self.energy_ev is None and self.wavelength_a is None:
             raise UnitError(
-                "Probe 必须给出 energy_ev 或 wavelength_a 之一 —— "
-                "缺少它，2θ / d / Q 之间无法换算"
+                "Probe Specify energy_ev or wavelength_a one of —— "
+                "Without this value, 2θ / d / Q conversion is unavailable"
             )
         if self.energy_ev is None:
             object.__setattr__(
@@ -74,9 +74,9 @@ class Probe:
             expected = wavelength_from_energy(float(self.energy_ev))
             if not math.isclose(expected, float(self.wavelength_a), rel_tol=1e-3):
                 raise UnitError(
-                    f"Probe 的能量与波长不自洽：{self.energy_ev} eV 对应 "
-                    f"{expected:.6g} Å，但给出的是 {self.wavelength_a} Å。"
-                    "请只给出光束线实际报告的那一个。"
+                    f"Probe inconsistent energy and wavelength: {self.energy_ev} eV corresponds to "
+                    f"{expected:.6g} Å, provided value {self.wavelength_a} Å."
+                    "Enter only the measured beam setting."
                 )
 
 
@@ -142,13 +142,13 @@ class Dataset:
         self.y = np.asarray(self.y, dtype=float)
         if self.x.shape != self.y.shape:
             raise ValueError(
-                f"x 与 y 长度不一致：{self.x.shape} vs {self.y.shape}"
+                f"x and y Length mismatch: {self.x.shape} vs {self.y.shape}"
             )
         if self.sigma is not None:
             self.sigma = np.asarray(self.sigma, dtype=float)
             if self.sigma.shape != self.y.shape:
                 raise ValueError(
-                    f"sigma 与 y 长度不一致：{self.sigma.shape} vs {self.y.shape}"
+                    f"sigma and y Length mismatch: {self.sigma.shape} vs {self.y.shape}"
                 )
 
     @property
@@ -252,7 +252,7 @@ class Sample:
 
     def __post_init__(self) -> None:
         if not self.sample_id:
-            raise ValueError("sample_id 不能为空 —— 它是跨技术关联的锚点")
+            raise ValueError("sample_id cannot be empty —— Required for cross-technique matching")
 
     @property
     def techniques(self) -> tuple[Technique, ...]:

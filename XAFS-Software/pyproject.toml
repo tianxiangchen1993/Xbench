@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xafs-software"
+description = "XAFS post-processing pipeline: scan Athena/Artemis exports, plot, and report"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = [
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "Pillow",
+    "pyyaml",
+    "customtkinter",
+    "python-docx",
+    "python-pptx",
+    "openpyxl",
+    "xlrd",
+]
+
+[project.optional-dependencies]
+origin = ["originpro"]
+dev = ["pytest", "pyinstaller"]
+
+[project.scripts]
+xafs-software = "xafs_software.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["xafs_software*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "xafs_software.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

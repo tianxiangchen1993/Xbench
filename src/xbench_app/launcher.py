@@ -3,7 +3,7 @@
 Why the XAS and XRD technique cards launch old programs rather than reimplementing
 them: XAFS-Plotter and TOPAS Lab Console already contain the group's mature
 analysis workflows.  The PDF card opens XBench's native Qt workbench — the old
-Origin 全散射 tool that used to sit beside it as a secondary entry has been
+Origin Total scattering tool that used to sit beside it as a secondary entry has been
 removed, so there is exactly one way to turn PDF data into an .opju.  Separate
 processes keep the remaining legacy GUI toolkits isolated from Qt.
 
@@ -66,8 +66,9 @@ LAUNCH_CHECK_MS = 4000
 
 #: Which legacy tool each technique card starts, and what to call it here.
 CARD_TITLES: dict[str, tuple[str, str]] = {
-    "xafs": ("XAS 工作台", "X 射线吸收谱"),
-    "topas": ("XRD / TOPAS 工作台", "衍射与 Rietveld 精修"),
+    "xafs": ("XAS Workbench", "X-ray absorption spectra"),
+    "electrochem": ("Electrochemistry", "CV, LSV and CP analysis"),
+    "topas": ("XRD / TOPAS Workbench", "Diffraction and Rietveld refinement"),
 }
 
 
@@ -76,7 +77,7 @@ class LauncherWindow(QMainWindow):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("XBench — 同步辐射数据工作台")
+        self.setWindowTitle("XBench — Synchrotron Data Workbench")
         self.resize(1280, 800)
         self.setMinimumSize(1040, 660)
         self.setStyleSheet(stylesheet())
@@ -114,9 +115,8 @@ class LauncherWindow(QMainWindow):
         outer.addWidget(title)
 
         subtitle = QLabel(
-            "XAS 与 XRD 保持原程序独立启动；PDF 使用 XBench 原生工作台"
-            "（旧版 Origin 全散射入口已移除）。所有入口共享 XBench 自带的 Python，"
-            "换电脑不用再配多套环境。"
+            "Choose a tool for absorption, diffraction, total scattering or electrochemistry. "
+            "Use the combined view to compare multiple techniques."
         )
         subtitle.setObjectName("Hint")
         subtitle.setWordWrap(True)
@@ -142,7 +142,7 @@ class LauncherWindow(QMainWindow):
         outer.addWidget(self.detail_label)
 
         self.status = self.statusBar()
-        self.status.showMessage("就绪")
+        self.status.showMessage("Ready")
         self.setCentralWidget(central)
 
     def _tool_card(self, key: str) -> QFrame:
@@ -164,7 +164,7 @@ class LauncherWindow(QMainWindow):
         sub.setStyleSheet(f"color: {LIGHT.text_secondary};")
         layout.addWidget(sub)
 
-        program = QLabel(f"启动：{tool.name}")
+        program = QLabel(f"Launch: {tool.name}")
         program.setObjectName("Hint")
         program.setWordWrap(True)
         layout.addWidget(program)
@@ -175,7 +175,7 @@ class LauncherWindow(QMainWindow):
         detail.setStyleSheet("font-size: 9pt;")
         layout.addWidget(detail, 1)
 
-        status = QLabel("检测中…")
+        status = QLabel("Checking…")
         status.setObjectName(f"status_{key}")
         status.setWordWrap(True)
         layout.addWidget(status)
@@ -184,19 +184,19 @@ class LauncherWindow(QMainWindow):
         # noise on every screen; the field appears only when detection failed
         # and a hand-typed command is the only way forward.
         edit = QLineEdit()
-        edit.setPlaceholderText("启动命令（自动探测失败时可手填）")
+        edit.setPlaceholderText("Launch command (Enter a command if automatic detection fails)")
         edit.textChanged.connect(lambda text, k=key: self._command_changed(k, text))
         edit.setVisible(False)
         layout.addWidget(edit)
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
-        install = QPushButton("安装依赖")
+        install = QPushButton("Install dependencies")
         install.setObjectName(f"install_{key}")
         install.setVisible(False)
         install.clicked.connect(lambda _=False, k=key: self.install_dependencies(k))
         actions.addWidget(install)
-        button = QPushButton("启动")
+        button = QPushButton("Launch")
         button.setObjectName(f"launch_{key}")
         button.setProperty("primary", True)
         button.setEnabled(False)
@@ -213,7 +213,7 @@ class LauncherWindow(QMainWindow):
     def _pdf_card(self) -> QFrame:
         """The native PDF workbench — the legacy Origin tool is gone.
 
-        It used to sit here as a secondary "旧版可选入口".  Everything it did
+        It used to sit here as a secondary "Optional legacy launcher".  Everything it did
         (the seven total-scattering file types, the Origin export, the report
         formats) is in the native workbench now, and keeping a second entry
         that writes .opju files a different way only invited the two to drift.
@@ -225,37 +225,37 @@ class LauncherWindow(QMainWindow):
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(6)
 
-        name = QLabel("PDF / G(r) 工作台")
+        name = QLabel("PDF / G(r) Workbench")
         name.setStyleSheet("font-size: 13pt; font-weight: 600;")
         layout.addWidget(name)
 
-        subtitle = QLabel("原生双图区 · 叠加/堆叠 · 四格式报告")
+        subtitle = QLabel("Native dual view · Overlay/Stack · Four report formats")
         subtitle.setStyleSheet(f"color: {LIGHT.text_secondary};")
         layout.addWidget(subtitle)
 
         detail = QLabel(
-            "七类全散射文件的读取、绘图、Origin 导出与报告都在这里；"
-            "Origin 导出按「样品 × 数据类型」逐张出图。"
+            "Preview seven total scattering formats and export plots or reports. "
+            "Origin export creates one graph per sample and data type."
         )
         detail.setObjectName("Hint")
         detail.setWordWrap(True)
         detail.setStyleSheet("font-size: 9pt;")
         layout.addWidget(detail, 1)
 
-        primary = QPushButton("打开 PDF 工作台")
+        primary = QPushButton("Open PDF Workbench")
         primary.setObjectName("open_pdf_workbench_button")
-        primary.setAccessibleName("打开原生 PDF 工作台")
+        primary.setAccessibleName("Open native PDF Workbench")
         primary.setProperty("primary", True)
         primary.clicked.connect(self.open_pdf_workbench)
         layout.addWidget(primary)
         return card
 
     def _xas_workflow_card(self) -> QFrame:
-        """规范 v1.0 的第一个原生五步工作台 —— 并列于旧的「XAS 工作台」卡片。
+        """standard v1.0 first native five-step workbench —— alongside the legacy“XAS Workbench”card.
 
-        旧卡片仍然启动 XAFS-Plotter（真正的 EXAFS 拟合/小波变换在那里）；这张
-        新卡片打开的原生窗口目前只做"浏览已处理数据 → 统一样式出图 → 导出
-        PNG"，不重复实现拟合，所以标题特意不叫"XAS 工作台"，避免和旧卡片撞名。
+        The original card still launches XAFS-Plotter (Full EXAFS fitting/wavelet analysis is available there). this
+        The native window supports"Browse processed data → Plot with a consistent style → Export
+        PNG", Fitting is handled separately, The title avoids"XAS Workbench", to distinguish the legacy tool.
         """
         card = QFrame()
         card.setObjectName("Panel")
@@ -264,25 +264,25 @@ class LauncherWindow(QMainWindow):
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(6)
 
-        name = QLabel("XAS 数据工作台")
+        name = QLabel("XAS Data Workbench")
         name.setStyleSheet("font-size: 13pt; font-weight: 600;")
         layout.addWidget(name)
 
-        subtitle = QLabel("五步流程 · 出图 · 导出（规范 v1.0）")
+        subtitle = QLabel("Five-step workflow · Plot · Export (standard v1.0)")
         subtitle.setStyleSheet(f"color: {LIGHT.text_secondary};")
         layout.addWidget(subtitle)
 
         detail = QLabel(
-            "浏览已处理的 .nor / .nder / .chik3 / .chir_mag / .chir_re / .lcf，"
-            "按统一样式出图并导出 PNG。真正的 EXAFS 拟合与小波变换请用左边的"
-            "「XAS 工作台」（XAFS-Plotter）。"
+            "Browse processed .nor / .nder / .chik3 / .chir_mag / .chir_re / .lcf, "
+            "apply shared styles and export PNG. For fit and wavelet plots, use "
+            "the XAS Workbench."
         )
         detail.setObjectName("Hint")
         detail.setWordWrap(True)
         detail.setStyleSheet("font-size: 9pt;")
         layout.addWidget(detail, 1)
 
-        primary = QPushButton("打开 XAS 数据工作台")
+        primary = QPushButton("Open XAS Data Workbench")
         primary.setObjectName("open_xas_workflow_button")
         primary.setProperty("primary", True)
         primary.clicked.connect(self.open_xas_workflow)
@@ -301,7 +301,7 @@ class LauncherWindow(QMainWindow):
         name.setStyleSheet("font-size: 13pt; font-weight: 600;")
         header.addWidget(name)
         header.addStretch(1)
-        button = QPushButton("打开")
+        button = QPushButton("Open")
         button.setObjectName(f"open_{spec.key}")
         button.clicked.connect(lambda _=False, s=spec: self.open_workbench(s))
         header.addWidget(button)
@@ -312,9 +312,9 @@ class LauncherWindow(QMainWindow):
         layout.addWidget(sub)
 
         body = QLabel(
-            "上面三个工具各自只认自己的数据。这个工作台一次扫描就认全三种技术，"
-            "并用同一套调色板、线宽和参考线规则出图 —— 这是三个旧工具都做不到的部分。"
-            "不需要 OriginPro。"
+            "Scan XAS, XRD and PDF together. "
+            "Share colors, line widths and reference lines across plots. "
+            "OriginPro is optional."
         )
         body.setObjectName("Hint")
         body.setWordWrap(True)
@@ -358,19 +358,19 @@ class LauncherWindow(QMainWindow):
         edit = self._command_edits[key]
 
         if not found.found:
-            status.setText("未找到，请手填启动命令")
+            status.setText("Enter the launch command to locate this tool")
             state = "warning"
             install.setVisible(False)
         elif found.missing:
             # Found, but this machine's environment lacks what it imports.
-            status.setText("缺少依赖：" + "、".join(found.missing))
+            status.setText("Missing dependencies: " + ", ".join(found.missing))
             state = "warning"
             install.setVisible(True)
         elif found.uses_uv_script:
             # uv builds the environment from the script's own PEP 723 header,
             # so this venv's contents are not the relevant question and there
-            # is nothing for 安装依赖 to do.
-            status.setText("可用 · " + found.environment_note)
+            # is nothing for Install dependencies to do.
+            status.setText("Available · " + found.environment_note)
             state = "success"
             install.setVisible(False)
         elif found.missing_optional:
@@ -382,7 +382,7 @@ class LauncherWindow(QMainWindow):
             state = "warning"
             install.setVisible(True)
         else:
-            status.setText("可用")
+            status.setText("Available")
             state = "success"
             install.setVisible(False)
 
@@ -409,7 +409,7 @@ class LauncherWindow(QMainWindow):
         first line with ``No module named pip``.  Candidates are therefore
         tried in order (uv, then pip, then pip after ``ensurepip``), and the
         full transcript is written to a log file whose path is shown, because
-        「依赖安装失败」 on its own is not something anyone can act on.
+        “Dependency installation failed” on its own is not something anyone can act on.
         """
         tool = next(t for t in LEGACY_TOOLS if t.key == key)
         required = install_commands(tool)
@@ -418,7 +418,7 @@ class LauncherWindow(QMainWindow):
         optional = optional_install_commands(tool)
 
         name = CARD_TITLES.get(key, (tool.name, ""))[0]
-        self.status.showMessage(f"正在为 {name} 安装依赖，这可能需要几分钟…")
+        self.status.showMessage(f"Installing for {name} Install dependencies, This can take a few minutes…")
         log_path = self._install_log_path(key)
         runner = self.runner
 
@@ -426,17 +426,17 @@ class LauncherWindow(QMainWindow):
             """Run candidates until one succeeds.  Returns the last error."""
             import subprocess
 
-            last = "没有可用的安装命令"
+            last = "No install command available"
             for command in commands:
                 shown = subprocess.list2cmdline(command)
                 lines.append(f"$ {shown}")
-                runner.log(f"运行：{shown}")
+                runner.log(f"Run: {shown}")
                 try:
                     result = subprocess.run(
                         command, capture_output=True, text=True, timeout=1800
                     )
                 except subprocess.TimeoutExpired:
-                    last = "安装超过 30 分钟仍未结束，已放弃（通常是网络到不了 PyPI）"
+                    last = "Installation exceeded 30 minutes, Cancelled (Check connectivity to PyPI)"
                     lines.append(last)
                     continue
                 except OSError as exc:
@@ -448,7 +448,7 @@ class LauncherWindow(QMainWindow):
                 if result.returncode == 0:
                     return None
                 last = (result.stderr or result.stdout or "").strip().splitlines()
-                last = last[-1] if last else f"返回码 {result.returncode}"
+                last = last[-1] if last else f"Return code {result.returncode}"
                 if "No module named pip" in (result.stderr or ""):
                     # A uv-built venv has no pip.  Bootstrap it and retry *this*
                     # command — the previous version bootstrapped and then fell
@@ -463,7 +463,7 @@ class LauncherWindow(QMainWindow):
                     lines.append(boot_result.stderr or "")
                     if boot_result.returncode != 0:
                         continue
-                    lines.append(f"$ {shown}  (ensurepip 之后重试)")
+                    lines.append(f"$ {shown}  (ensurepip then try again)")
                     retry = subprocess.run(
                         command, capture_output=True, text=True, timeout=1800
                     )
@@ -472,15 +472,15 @@ class LauncherWindow(QMainWindow):
                     if retry.returncode == 0:
                         return None
                     tail = (retry.stderr or retry.stdout or "").strip().splitlines()
-                    last = tail[-1] if tail else f"返回码 {retry.returncode}"
+                    last = tail[-1] if tail else f"Return code {retry.returncode}"
             return last
 
         def work() -> str:
-            lines: list[str] = [f"XBench 依赖安装 — {name}", f"解释器：{sys.executable}", ""]
+            lines: list[str] = [f"XBench Dependency setup — {name}", f"Interpreter: {sys.executable}", ""]
             error = attempt(required, lines)
             optional_error = None
             if error is None and optional:
-                runner.log("必需依赖已装好，继续尝试可选组件（originpro 等）")
+                runner.log("Required packages installed, Trying optional components (originpro and others)")
                 optional_error = attempt(optional, lines)
             try:
                 log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -488,10 +488,10 @@ class LauncherWindow(QMainWindow):
             except OSError:
                 pass
             if error is not None:
-                raise RuntimeError(f"{error}\n完整记录：{log_path}")
+                raise RuntimeError(f"{error}\n Full log: {log_path}")
             if optional_error is not None:
-                runner.log(f"可选组件未装上（不影响启动）：{optional_error}")
-            runner.log(f"安装记录：{log_path}")
+                runner.log(f"Optional components unavailable (Launch remains available): {optional_error}")
+            runner.log(f"Installation log: {log_path}")
             return key
 
         self.runner.submit(f"install:{key}", work)
@@ -512,12 +512,12 @@ class LauncherWindow(QMainWindow):
             self.clear_detail()
             note = found.optional_note
             self.status.showMessage(
-                f"{title} 依赖安装完成，可以启动了" + (f"（{note}）" if note else "")
+                f"{title} Dependencies installed, Ready to launch" + (f" ({note})" if note else "")
             )
         else:
-            still = "、".join(found.missing) if found else ""
-            self.show_detail(f"「{title}」安装结束，但仍缺少：{still}", "")
-            self.status.showMessage("安装结束，但仍有缺失，详情见下方")
+            still = ", ".join(found.missing) if found else ""
+            self.show_detail(f"“{title}”Installation finished, Still missing: {still}", "")
+            self.status.showMessage("Installation finished, Missing packages remain, See details below")
 
     def _on_install_failed(self, name: str, message: str, trace: str) -> None:
         if not name.startswith("install:"):
@@ -525,15 +525,15 @@ class LauncherWindow(QMainWindow):
         key = name.split(":", 1)[1]
         status: QLabel = getattr(self, f"_status_{key}", None)
         if status is not None:
-            status.setText("依赖安装失败")
+            status.setText("Failed to install dependencies")
             status.setToolTip(message)
             status.setProperty("state", "error")
             status.style().unpolish(status)
             status.style().polish(status)
         # A tooltip is not a place to report a failure: the reason has to be on
         # screen, or all the user can see is that the button did not work.
-        self.show_detail(f"「{CARD_TITLES.get(key, (key, ''))[0]}」依赖安装失败", message)
-        self.status.showMessage("依赖安装失败，详情见下方")
+        self.show_detail(f"“{CARD_TITLES.get(key, (key, ''))[0]}”Dependency installation failed", message)
+        self.status.showMessage("Dependency installation failed. See details below.")
 
     def _set_busy(self, busy: bool) -> None:
         for tool in LEGACY_TOOLS:
@@ -544,7 +544,7 @@ class LauncherWindow(QMainWindow):
                 self._refresh_launch_enabled(tool.key)
 
     def _refresh_launch_enabled(self, key: str) -> None:
-        """The single rule for whether 启动 is available.
+        """The single rule for whether Launch is available.
 
         Two ways to be startable, and the command field is no longer one of
         the *required* ones: a successful detection is enough on its own, now
@@ -565,9 +565,9 @@ class LauncherWindow(QMainWindow):
         if edited or ready:
             button.setToolTip("")
         elif found and found.found and found.missing:
-            button.setToolTip("缺少依赖：" + "、".join(found.missing) + "，请先点“安装依赖”")
+            button.setToolTip("Missing dependencies: " + ", ".join(found.missing) + ", First select“Install dependencies”")
         else:
-            button.setToolTip("没有找到该程序，请在卡片上填写启动命令")
+            button.setToolTip("Program not found, Enter a launch command on the card")
 
     def _command_changed(self, key: str, text: str) -> None:
         """A hand-typed command overrides detection, dependency check included.
@@ -592,7 +592,7 @@ class LauncherWindow(QMainWindow):
         window.show()
         window.raise_()
         window.activateWindow()
-        self.status.showMessage("已打开 PDF / G(r) 工作台")
+        self.status.showMessage("Opened PDF / G(r) Workbench")
         return window
 
     def _forget_pdf_window(self) -> None:
@@ -611,7 +611,7 @@ class LauncherWindow(QMainWindow):
         window.show()
         window.raise_()
         window.activateWindow()
-        self.status.showMessage("已打开 XAS 数据工作台")
+        self.status.showMessage("Opened XAS Data Workbench")
         return window
 
     def _forget_xas_workflow_window(self) -> None:
@@ -623,7 +623,7 @@ class LauncherWindow(QMainWindow):
         if window is not None and window.is_spent:
             # Closing a workbench shuts its JobRunner down for good.  Re-showing
             # that instance gave a window where every button looked live and
-            # every click raised "JobRunner 已关闭" into a Qt slot, where
+            # every click raised "JobRunner Closed" into a Qt slot, where
             # nothing displays it.
             self._windows.pop(spec.key, None)
             window.deleteLater()
@@ -635,7 +635,7 @@ class LauncherWindow(QMainWindow):
         window.show()
         window.raise_()
         window.activateWindow()
-        self.status.showMessage(f"已打开 {spec.title}")
+        self.status.showMessage(f"Opened {spec.title}")
         return window
 
     def launch_tool(self, key: str) -> bool:
@@ -644,7 +644,7 @@ class LauncherWindow(QMainWindow):
         The detected command is launched from the stored **list**, never
         re-parsed from the text field: splitting a displayed Windows path back
         into arguments mangles its backslashes, which is what produced
-        ``Windows 找不到 '\\' 文件``.  Only a command the user actually typed
+        ``Windows Cannot find '\\' File``.  Only a command the user actually typed
         is passed on as a string, and then the shell does the quoting.
 
         The field is empty on a machine where detection worked, since the path
@@ -676,17 +676,17 @@ class LauncherWindow(QMainWindow):
             process = launch(command, cwd=cwd, log_path=log_path if capture else None)
         except OSError as exc:
             status: QLabel = getattr(self, f"_status_{key}")
-            status.setText("启动失败")
+            status.setText("Launch failed")
             status.setToolTip(str(exc))
             status.setProperty("state", "error")
             status.style().unpolish(status)
             status.style().polish(status)
-            self.status.showMessage(f"启动失败：{exc}")
+            self.status.showMessage(f"Launch failed: {exc}")
             return False
 
         name = CARD_TITLES.get(key, (key, ""))[0]
         self.clear_detail()
-        self.status.showMessage(f"已启动 {name}（独立窗口，关闭 XBench 不影响它）")
+        self.status.showMessage(f"Launched {name} (Separate window, Close XBench runs independently)")
         if capture:
             # Give it a few seconds to get past its imports.  A GUI tool still
             # alive by then has a window; one that has already exited failed,
@@ -715,17 +715,17 @@ class LauncherWindow(QMainWindow):
             output = log_path.read_text(encoding="utf-8", errors="replace").strip()
         except OSError:
             output = ""
-        tail = "\n".join(output.splitlines()[-14:]) if output else "（没有任何输出）"
+        tail = "\n".join(output.splitlines()[-14:]) if output else " (No output)"
         status: QLabel | None = getattr(self, f"_status_{key}", None)
         if status is not None:
-            status.setText("启动后立即退出")
+            status.setText("Exited immediately after launch")
             status.setProperty("state", "error")
             status.style().unpolish(status)
             status.style().polish(status)
         self.show_detail(
-            f"「{name}」启动后立即退出（退出码 {code}）。完整输出：{log_path}", tail
+            f"Immediate exit from {name} (code {code}). Full output at {log_path}", tail
         )
-        self.status.showMessage("工具启动失败，详情见下方")
+        self.status.showMessage("Launch failed, See details below")
         return True
 
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt naming)

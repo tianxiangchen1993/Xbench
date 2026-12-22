@@ -69,7 +69,7 @@ class TestPreviewWavelet:
 
         result = preview_wavelet(group)
 
-        assert result.curve_count == 2  # 全部数据都要预览 — both columns drawn
+        assert result.curve_count == 2  # Preview all data — both columns drawn
         assert len(result.figure.axes) >= 2
         assert not result.warnings
 

@@ -33,13 +33,13 @@ class TestProbe:
 
     def test_neither_is_refused(self):
         """No silent default wavelength — that is how patterns lose their λ."""
-        with pytest.raises(UnitError, match="energy_ev 或 wavelength_a"):
+        with pytest.raises(UnitError, match="energy_ev or wavelength_a"):
             Probe()
 
 
 class TestDataset:
     def test_mismatched_lengths_are_refused(self):
-        with pytest.raises(ValueError, match="x 与 y"):
+        with pytest.raises(ValueError, match="x and y"):
             Dataset(DataKind.GR, x=[1, 2, 3], y=[1, 2])
 
     def test_sigma_length_is_checked(self):

@@ -146,7 +146,7 @@ def test_empty_xrd_request_raises(tmp_path):
     backend = FakeXrdOrigin()
     session = OriginSession(backend, adopt_existing=True)
     req = OriginXrdExportRequest((), tmp_path / "empty.opju")
-    with pytest.raises(OriginSessionError, match="Origin 导出至少需要一个 XRD 项目"):
+    with pytest.raises(OriginSessionError, match="Origin Export requires at least one XRD Project"):
         export_xrd_project(session, req)
 
 

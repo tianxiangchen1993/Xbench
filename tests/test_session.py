@@ -1,4 +1,4 @@
-"""workbench.toml 读写 —— 多 workbench 互不覆盖（规范 §8）。"""
+"""workbench.toml Read and write —— multiple workbench preserve both (standard §8)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class TestRoundTrip:
         save_workbench(
             "xas",
             {
-                "data_folder": r"C:\Group GJJ\XAS",
+                "data_folder": r"C:\ExampleBatch\XAS",
                 "auto_open_output": True,
                 "dpi": 300,
                 "recent_folders": [r"C:\a", r"C:\b"],
@@ -27,7 +27,7 @@ class TestRoundTrip:
             base_dir=tmp_path,
         )
         loaded = load_workbench("xas", base_dir=tmp_path)
-        assert loaded["data_folder"] == r"C:\Group GJJ\XAS"
+        assert loaded["data_folder"] == r"C:\ExampleBatch\XAS"
         assert loaded["auto_open_output"] is True
         assert loaded["dpi"] == 300
         assert loaded["recent_folders"] == [r"C:\a", r"C:\b"]

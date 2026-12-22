@@ -39,7 +39,7 @@ def export_composite_project(
         len(request.pdf_items) + len(request.xrd_items) + len(request.xas_items)
     )
     if total_items == 0:
-        raise OriginSessionError("Origin 组合导出至少需要一项数据（PDF、XRD 或 XAS）")
+        raise OriginSessionError("Origin Combined export requires at least one dataset (PDF, XRD or XAS)")
 
     output = available_output(request.destination)
     session.new_project()

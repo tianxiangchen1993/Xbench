@@ -48,7 +48,9 @@ def window(qapp):
     qapp.processEvents()
     yield window
     window.runner.shutdown()
+    qapp.processEvents()
     window.close()
+    qapp.processEvents()
 
 
 def pump(qapp, seconds: float = 5.0, until=None) -> bool:
@@ -82,7 +84,7 @@ def build_sample_tree(root: Path) -> Path:
 class TestStartupChecks:
     def test_a_32_bit_interpreter_is_refused(self):
         problem = runtime_problem((3, 12), is_64bit=False)
-        assert problem and "64 位" in problem
+        assert problem and "64 bit" in problem
 
     def test_python_older_than_311_is_refused(self):
         problem = runtime_problem((3, 10), is_64bit=True)
@@ -123,10 +125,10 @@ class TestShell:
 class TestIdentityValidation:
     def test_a_bad_mapping_blocks_scanning(self, window):
         window.scan_pane.folder_edit.setText("/tmp")
-        window.scan_pane.identity_edit.setPlainText("这行没有等号")
+        window.scan_pane.identity_edit.setPlainText("Missing equals sign")
         assert window.scan_pane.identity_table() is None
         assert not window.scan_pane.scan_button.isEnabled()
-        assert "映射有误" in window.scan_pane.identity_status.text()
+        assert "Invalid mapping" in window.scan_pane.identity_status.text()
 
     def test_a_good_mapping_enables_scanning(self, window):
         window.scan_pane.folder_edit.setText("/tmp")
@@ -147,18 +149,18 @@ class TestEndToEnd:
         # --- scan ---
         window.scan_pane.folder_edit.setText(str(root))
         window.scan_pane.scan_button.click()
-        assert pump(qapp, until=lambda: window._inventory is not None), "扫描没有完成"
+        assert pump(qapp, until=lambda: window._inventory is not None), "Scan incomplete"
 
         inventory = window._inventory
         assert inventory.sample_ids == ("S1",)
         assert window.scan_pane.tree.topLevelItemCount() == 1
-        assert window.rail.currentRow() == 1, "扫描成功后应自动进入预览步骤"
+        assert window.rail.currentRow() == 1, "A successful scan should open the preview"
 
         # --- preview ---
         assert window.preview_pane.sample_combo.count() == 1
         assert window.preview_pane.kind_combo.count() >= 2
         window.preview_pane.preview_button.click()
-        assert pump(qapp, until=lambda: window.preview_pane.result is not None), "预览没有完成"
+        assert pump(qapp, until=lambda: window.preview_pane.result is not None), "Preview incomplete"
         assert window.preview_pane.result.curve_count >= 1
         assert window.preview_pane.save_button.isEnabled()
 
@@ -175,8 +177,8 @@ class TestEndToEnd:
             qapp, 60.0,
             until=lambda: not window.runner.busy
             and window.export_pane.log_list.count() > 0,
-        ), "PNG 导出没有结束"
-        assert out.is_dir(), "PNG 没有写出"
+        ), "PNG Export did not finish"
+        assert out.is_dir(), "PNG No output written"
         written = sorted(out.glob("*.png"))
         assert len(written) >= 2
         assert all(path.stat().st_size > 0 for path in written)
@@ -187,8 +189,8 @@ class TestEndToEnd:
         window.scan_pane.scan_button.click()
         pump(qapp, 0.5)
         assert window._inventory is None
-        assert window.banner.isVisible(), "问题应显示在横幅上"
-        assert "目录不存在" in window.banner_label.text()
+        assert window.banner.isVisible(), "Show the issue in the banner"
+        assert "Directory does not exist" in window.banner_label.text()
 
     def test_actions_are_disabled_while_a_job_runs(self, qapp, window, tmp_path):
         states: list[bool] = []
@@ -201,17 +203,17 @@ class TestEndToEnd:
         """No modal dialog: a modal blocks the loop and buries the traceback."""
 
         def boom():
-            raise ValueError("测试用的失败")
+            raise ValueError("Test failure")
 
         window.runner.submit("boom", boom)
         assert pump(qapp, until=lambda: window.banner.isVisible())
-        assert "操作失败" in window.banner_label.text()
+        assert "Operation failed" in window.banner_label.text()
         log = window.activity_log.toPlainText()
-        assert "测试用的失败" in log
-        assert "Traceback" in log, "完整回溯应只出现在日志里"
+        assert "Test failure" in log
+        assert "Traceback" in log, "Only logs should contain tracebacks"
 
     def test_the_banner_can_be_dismissed(self, qapp, window):
-        window.show_banner("标题", "内容", level="warning")
+        window.show_banner("Title", "Content", level="warning")
         assert window.banner.isVisible()
         window.banner_dismiss.click()
         assert not window.banner.isVisible()
@@ -220,14 +222,14 @@ class TestEndToEnd:
 class TestOriginHonesty:
     def test_origin_starts_unavailable_and_the_button_is_off(self, window):
         assert not window.export_pane.origin_button.isEnabled()
-        assert "尚未检测" in window.export_pane.origin_status.text()
+        assert "Not checked" in window.export_pane.origin_status.text()
 
     def test_the_status_label_stays_one_line(self, qapp, window):
         """Multi-line guidance clipped inside the label; it belongs in the log."""
         window.export_pane.check_button.click()
         assert pump(
             qapp,
-            until=lambda: "尚未检测" not in window.export_pane.origin_status.text(),
+            until=lambda: "Not checked" not in window.export_pane.origin_status.text(),
         )
         assert "\n" not in window.export_pane.origin_status.text()
 
@@ -235,20 +237,20 @@ class TestOriginHonesty:
         window.export_pane.check_button.click()
         assert pump(
             qapp,
-            until=lambda: "尚未检测" not in window.export_pane.origin_status.text(),
+            until=lambda: "Not checked" not in window.export_pane.origin_status.text(),
         )
         text = window.export_pane.origin_status.text()
         # Either outcome is fine; silently claiming availability is not.
-        assert ("可用" in text) or ("无法连接 OriginPro" in text)
+        assert ("Available" in text) or ("Cannot connect to OriginPro" in text)
 
     def test_origin_export_stays_disabled_without_origin(self, window):
-        window.export_pane.set_origin_available(False, "无法连接 OriginPro：测试")
+        window.export_pane.set_origin_available(False, "Cannot connect to OriginPro: Test")
         assert not window.export_pane.origin_button.isEnabled()
 
 
 @pytest.mark.skipif(not REAL_DATA.is_dir(), reason="real data not staged")
 class TestAgainstRealData:
-    def test_the_group_gjj_layout_scans_and_previews(self, qapp, window):
+    def test_the_example_batch_layout_scans_and_previews(self, qapp, window):
         window.scan_pane.folder_edit.setText(str(REAL_DATA))
         window.scan_pane.scan_button.click()
         assert pump(qapp, 10.0, until=lambda: window._inventory is not None)
@@ -267,7 +269,7 @@ class TestAgainstRealData:
         window.preview_pane.preview_button.click()
         assert pump(qapp, 15.0, until=lambda: window.preview_pane.result is not None)
         result = window.preview_pane.result
-        assert result.curve_count == 3, "拟合图应为 Observed / Calculated / Difference 三条"
+        assert result.curve_count == 3, "Expected fit curves Observed / Calculated / Difference three"
         assert any("calc_minus_obs" in note for note in result.notes)
 
 
@@ -277,7 +279,7 @@ class TestReviewRegressions:
     def test_a_reopened_workbench_is_a_working_one(self, qapp, tmp_path):
         """Closing shuts the JobRunner down for good, so the launcher must not
         hand the same instance back — every click on it raised
-        ``JobRunner 已关闭`` inside a Qt slot, where nothing displays it."""
+        ``JobRunner Closed`` inside a Qt slot, where nothing displays it."""
         from xbench_app.launcher import LauncherWindow
 
         launcher = LauncherWindow()
@@ -299,8 +301,8 @@ class TestReviewRegressions:
         launcher.close()
 
     def test_an_empty_scan_clears_the_previous_result(self, qapp, window, tmp_path):
-        """Otherwise 保存 PNG… stayed enabled and wrote a picture of the words
-        '扫描没有发现任何样品', logged as 已保存 like real data."""
+        """Otherwise Save PNG… stayed enabled and wrote a picture of the words
+        'No samples found in scan', logged as Saved like real data."""
         window.scan_pane.folder_edit.setText(str(build_sample_tree(tmp_path / "d")))
         window.scan_pane.scan_button.click()
         assert pump(qapp, until=lambda: window._inventory is not None)
@@ -318,7 +320,7 @@ class TestReviewRegressions:
 
         assert window.preview_pane.result is None
         assert not window.preview_pane.save_button.isEnabled()
-        assert window.preview_pane.figure is not good_figure, "占位图不该改写结果图"
+        assert window.preview_pane.figure is not good_figure, "A placeholder must preserve the result"
 
     def test_the_scan_button_recovers_when_the_folder_is_filled_in(self, window):
         """folder_edit was not connected to the enable rule, so the primary
@@ -327,7 +329,7 @@ class TestReviewRegressions:
         pane.folder_edit.setText("")
         pane.identity_edit.setPlainText("A=B")
         assert not pane.scan_button.isEnabled()
-        assert pane.scan_button.toolTip(), "禁用的主操作必须说明原因"
+        assert pane.scan_button.toolTip(), "Explain why the primary action is disabled"
         pane.folder_edit.setText("/tmp")
         assert pane.scan_button.isEnabled()
 
@@ -335,7 +337,7 @@ class TestReviewRegressions:
         pane = window.export_pane
         pane.png_dir_edit.setText("")
         assert not pane.png_button.isEnabled()
-        assert "输出目录" in pane.png_hint.text()
+        assert "Output directory" in pane.png_hint.text()
         pane.png_dir_edit.setText("/tmp/out")
         assert pane.png_button.isEnabled()
 
@@ -346,13 +348,13 @@ class TestReviewRegressions:
 
         pane = window.export_pane
         pane.opju_edit.setText("/tmp/p.opju")
-        pane.set_origin_available(True, "OriginPro 可用（测试）")
+        pane.set_origin_available(True, "OriginPro Available (Test)")
         assert pane.origin_button.isEnabled() is ORIGIN_EXPORT_READY
         if not ORIGIN_EXPORT_READY:
             assert "P3.5" in pane.origin_hint.text()
 
     def test_an_export_that_wrote_nothing_is_not_called_complete(self, qapp, window, tmp_path):
-        """'PNG 导出完成：0 个文件' read as success and sent the user looking
+        """'PNG Export complete: 0 files' read as success and sent the user looking
         for figures that were never written."""
         root = tmp_path / "data" / "S1" / "processed"
         root.mkdir(parents=True)
@@ -368,7 +370,7 @@ class TestReviewRegressions:
         window.export_pane.png_button.click()
         assert pump(
             qapp, 30.0,
-            until=lambda: "导出" in window.activity_log.toPlainText().rsplit("\n", 1)[-1]
+            until=lambda: "Export" in window.activity_log.toPlainText().rsplit("\n", 1)[-1]
             or not window.runner.busy,
         )
         pump(qapp, 1.0, until=lambda: False)
@@ -376,10 +378,10 @@ class TestReviewRegressions:
         written = sorted(out.glob("*.png")) if out.is_dir() else []
         log = window.activity_log.toPlainText()
         if not written:
-            assert "没有写出任何文件" in log
+            assert "No files were written" in log
             assert window.banner.isVisible()
         else:
-            assert "导出完成" in log
+            assert "Export complete" in log
 
     def test_saving_uses_the_profile_the_figure_was_built_with(self, qapp, window, tmp_path):
         """Switching the combo after previewing used to pair publication line

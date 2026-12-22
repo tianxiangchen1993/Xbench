@@ -1,7 +1,7 @@
-"""WorkflowShell + XAS Profile — offscreen 端到端（沿用 test_app_gui.py 的套路）。
+"""WorkflowShell + XAS Profile — offscreen End-to-end (reuse test_app_gui.py test approach).
 
-真的通过 JobRunner 的后台线程跑扫描/预览/导出，而不是直接调用 handler，这样才能
-抓到"信号接错""按钮忘记重新启用""导出没写文件"这类只有跑起来才会暴露的问题。
+Exercise the JobRunner background scan/Preview/Export, instead of calling handler, to
+detect"incorrect signal wiring""disabled buttons""missing outputs"and other runtime issues.
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def add_wavelet_file(sample_dir: Path) -> None:
 
 
 class TestFreeNavigation:
-    """规范 §2.1：流程栏自由跳转，门禁只作用在主动作上。"""
+    """standard §2.1: Allow step navigation, Gate only primary actions."""
 
     def test_every_step_is_clickable_before_anything_is_done(self, window):
         for row in range(window.rail.count()):
@@ -109,17 +109,14 @@ class TestFreeNavigation:
 
 
 class TestCtrlEnterTriggersThePrimaryAction:
-    """规范 §3：每步唯一主按钮，Ctrl+Enter 触发。"""
+    """standard §3: Primary action for each step, Ctrl+Enter Trigger."""
 
     def test_maps_each_always_enabled_step_to_its_own_primary_button(
         self, window, monkeypatch
     ):
-        # 步骤①②的按钮会打开真实的 QFileDialog —— offscreen 测试环境里那是一个
-        # 没人能操作的阻塞对话框，必须先换成"用户直接取消"。
         monkeypatch.setattr(
             "PySide6.QtWidgets.QFileDialog.getExistingDirectory", lambda *a, **k: ""
         )
-        # 只测①②③：④⑤在空白状态下本就该是禁用的（下面单独测那个情形）。
         expected = [window.step1.browse_button, window.step2.browse_button]
         for index, button in enumerate(expected):
             window.stack.setCurrentIndex(index)
@@ -129,7 +126,7 @@ class TestCtrlEnterTriggersThePrimaryAction:
             assert clicked == [button]
 
     def test_disabled_primary_button_does_not_fire(self, window):
-        window.stack.setCurrentIndex(2)  # 第③步：尚未选数据文件夹，扫描应禁用
+        window.stack.setCurrentIndex(2)  # Step 3: No data folder selected, Disable scan
         assert window.step3.scan_button.isEnabled() is False
         fired = []
         window.step3.scan_requested.connect(lambda: fired.append(True))
@@ -145,18 +142,18 @@ class TestCtrlEnterTriggersThePrimaryAction:
         window.step2.set_folder(str(tmp_path / "out"))
 
         window.stack.setCurrentIndex(2)
-        window._trigger_current_primary_action()  # Ctrl+Enter 触发扫描
+        window._trigger_current_primary_action()  # Ctrl+Enter Trigger scan
         assert pump(qapp, until=lambda: _finished(window, Step.SCAN))
         assert window.workflow.status(Step.SCAN) is StepState.DONE
 
         _select_row(window, lambda row: True)
         window.stack.setCurrentIndex(3)
-        window._trigger_current_primary_action()  # Ctrl+Enter 触发生成预览
+        window._trigger_current_primary_action()  # Ctrl+Enter Generate preview
         assert pump(qapp, until=lambda: _finished(window, Step.PARAMS))
         assert window.workflow.status(Step.PARAMS) is StepState.DONE
 
         window.stack.setCurrentIndex(4)
-        window._trigger_current_primary_action()  # Ctrl+Enter 触发导出
+        window._trigger_current_primary_action()  # Ctrl+Enter Run export
         assert pump(qapp, until=lambda: _finished(window, Step.EXPORT))
         assert window.workflow.status(Step.EXPORT) is StepState.DONE
 
@@ -164,7 +161,7 @@ class TestCtrlEnterTriggersThePrimaryAction:
 class TestGatingIsHonest:
     def test_scan_disabled_reason_matches_the_disabled_button(self, window):
         assert window.step3.scan_button.isEnabled() is False
-        assert "第①步" in window.step3.scan_button.toolTip()
+        assert "Step 1" in window.step3.scan_button.toolTip()
 
     def test_preview_disabled_before_a_selection(self, window):
         assert window.step4.preview_button.isEnabled() is False
@@ -181,8 +178,7 @@ class TestFullFlow:
         window.step1.set_folder(str(data_dir))
         window._on_data_folder_committed(str(data_dir))
         assert window.workflow.readiness.data_folder_valid is True
-        # 规范 §3.2：第①步一填好就自动预填输出目录。
-        assert window.step2.folder_text() == str(data_dir / "XBench-输出")
+        assert window.step2.folder_text() == str(data_dir / "XBench-Output")
         window.step2.set_folder(str(output_dir))
 
         assert window.step3.scan_button.isEnabled() is True
@@ -191,7 +187,6 @@ class TestFullFlow:
         assert window.workflow.status(Step.SCAN) is StepState.DONE
         assert window.step3.model.rowCount() == 2  # .nor + .chik3
 
-        # 行选 = 第④步焦点；勾选 = 第⑤步范围（都在同一行默认发生）。
         index = window.step3.model.index(0, 1)
         window.step3.table.setCurrentIndex(index)
         assert window.step3.current_sample_id() == "SampleA"
@@ -203,8 +198,7 @@ class TestFullFlow:
         assert window.workflow.status(Step.PARAMS) is StepState.DONE
         assert window.step4.result is not None
         assert window.step4.result.curve_count == 1
-        # D1/D5 修复点：芯片必须是真实生效值，不是硬编码假值。
-        assert "样品 SampleA" in window.step4.chips_label.text()
+        assert "Sample SampleA" in window.step4.chips_label.text()
         assert "DPI 600" in window.step4.chips_label.text()
 
         assert "png" in window.step5.selected_products()
@@ -213,7 +207,7 @@ class TestFullFlow:
         assert window.workflow.status(Step.EXPORT) is StepState.DONE
 
         figures = list((output_dir / "XAS" / "figures").glob("*.png"))
-        assert len(figures) == 2  # 一个样品 × 两种可绘制类型
+        assert len(figures) == 2  # one sample × two data types
 
         manifest = output_dir / "XAS" / "manifest.csv"
         assert manifest.is_file()
@@ -239,7 +233,7 @@ class TestFullFlow:
         failed_reasons = [
             table.item(row, 3).text()
             for row in range(table.rowCount())
-            if table.item(row, 2).text() == "失败"
+            if table.item(row, 2).text() == "Failed"
         ]
         assert failed_reasons  # at least one real failure happened
         assert all(reason.strip() for reason in failed_reasons)  # never blank
@@ -264,9 +258,9 @@ class TestFullFlow:
     def test_data_folder_change_clears_the_table_not_just_its_summary_text(
         self, qapp, window, tmp_path
     ):
-        """审计报告点名的最严重缺口：改数据文件夹后第③步的表若不清空，
-        checked_sample_ids() 仍非空,⑤ 的门禁照样放行,点「开始导出」因
-        self._inventory is None 悄悄什么也不做 —— 界面上没有任何迹象。"""
+        """Regression case: After changing data folders the③step must clear its table,
+        checked_sample_ids() still populated,⑤ can incorrectly allow,points“Start export”because
+        self._inventory is None no action occurs —— without a visible message."""
         data_dir = build_xas_tree(tmp_path / "data")
         window.step1.set_folder(str(data_dir))
         window._on_data_folder_committed(str(data_dir))
@@ -281,18 +275,16 @@ class TestFullFlow:
         window.step1.set_folder(str(other_dir))
         window._on_data_folder_committed(str(other_dir))
 
-        # 表必须真的空了，不是还留着旧勾选。
         assert window.step3.model.rowCount() == 0
         assert window.step3.checked_sample_ids() == set()
         assert window._inventory is None
-        # 门禁因此正确地拒绝，而不是放行一次静默的空操作。
         assert window.step5.export_button.isEnabled() is False
-        assert "第③步" in (window.workflow.gate_reason(Step.EXPORT) or "")
+        assert "Step 3" in (window.workflow.gate_reason(Step.EXPORT) or "")
 
     def test_export_click_after_folder_change_is_a_true_no_op_not_a_silent_one(
         self, qapp, window, tmp_path
     ):
-        """就算硬点了那个（现在应该已禁用的）按钮，也不能假装成功。"""
+        """Even invoking (a disabled)button, must not report success."""
         data_dir = build_xas_tree(tmp_path / "data")
         output_dir = tmp_path / "out"
         window.step1.set_folder(str(data_dir))
@@ -313,14 +305,14 @@ class TestFullFlow:
 
 
 class TestInvalidationPropagation:
-    """规范 §4 的 ``⤼``：改②输出目录 / ④参数 / ③勾选范围，都要让已经过时的
-    下游徽章翻成「已失效」，而不是继续显示旧结果看起来仍然有效。"""
+    """standard §4 of ``⤼``: Change②Output directory / ④Parameters / ③selected items, invalidate
+    downstream badges“Out of date”, Avoid stale results."""
 
     def test_output_folder_change_stales_export_only(self, window, tmp_path):
         window.workflow.set_status(Step.PARAMS, StepState.DONE)
         window.workflow.set_status(Step.EXPORT, StepState.DONE)
         window.step2.set_folder(str(tmp_path / "somewhere_new"))
-        assert window.workflow.status(Step.PARAMS) is StepState.DONE  # 预览本身没变
+        assert window.workflow.status(Step.PARAMS) is StepState.DONE  # Preview unchanged
         assert window.workflow.status(Step.EXPORT) is StepState.STALE
 
     def test_param_change_stales_preview_and_export(self, window):
@@ -359,12 +351,11 @@ def _select_row(window, predicate) -> None:
 
 
 class TestWaveletFlow:
-    """回归：wt_marked_MULTIPLE.txt 曾经被判「不支持预览/导出」，且样品名解析成了
-    通用的 "wt_MULTIPLE" 而不是真正的样品 —— 两个问题都在这里覆盖。"""
+    """Regression: wt_marked_MULTIPLE.txt Previously marked“Preview unavailable/Export”, Incorrect sample ID
+    generic "wt_MULTIPLE" instead of the sample ID —— Cover both cases."""
 
     def test_wavelet_file_is_checkable_not_flagged_unsupported(self, qapp, window, tmp_path):
         data_dir = tmp_path / "data"
-        # 真实 bug 报告的路径形状：<data>/Cu_10-13/Cu_10-13/WT/wt_marked_MULTIPLE.txt
         add_wavelet_file(data_dir / "Cu_10-13" / "Cu_10-13")
         window.step1.set_folder(str(data_dir))
         window._on_data_folder_committed(str(data_dir))
@@ -376,13 +367,11 @@ class TestWaveletFlow:
         wavelet_rows = [r for r in window.step3.model.rows if r.found.kind.value == "wavelet"]
         assert len(wavelet_rows) == 1
         wavelet_row = wavelet_rows[0]
-        # 修复点 1：不再是「样品：wt_MULTIPLE」，而是真正的样品文件夹名。
         assert wavelet_row.sample_id == "Cu_10-13"
-        # 修复点 2：可勾选、可批量，不再被判定为不支持。
         assert wavelet_row.checkable is True
         assert wavelet_row.checked is True
-        assert wavelet_row.status == "就绪"
-        assert "不支持" not in wavelet_row.reason
+        assert wavelet_row.status == "Ready"
+        assert "Unsupported" not in wavelet_row.reason
 
     def test_wavelet_and_sample_data_share_one_group(self, qapp, window, tmp_path):
         data_dir = tmp_path / "data"
@@ -421,8 +410,8 @@ class TestWaveletFlow:
         assert pump(qapp, until=lambda: _finished(window, Step.PARAMS))
         assert window.workflow.status(Step.PARAMS) is StepState.DONE
         assert window.step4.result is not None
-        assert window.step4.result.curve_count == 1  # 一个样品列 = 一组数据
-        assert "色标 magma" in window.step4.chips_label.text()
+        assert window.step4.result.curve_count == 1  # one sample column = one dataset
+        assert "Color scale magma" in window.step4.chips_label.text()
 
     def test_export_writes_a_wavelet_png_and_manifest_row(self, qapp, window, tmp_path):
         data_dir = tmp_path / "data"
@@ -453,7 +442,7 @@ class TestWaveletFlow:
 
 class TestOutputFolderRule:
     def test_default_prefill_does_not_trip_the_inside_data_folder_rule(self, window, tmp_path):
-        """规范 §3.2 的默认值字面上位于数据文件夹之内 —— 见 shell.py 里的注释。"""
+        """standard §3.2 default falls inside the data folder —— See shell.py comments."""
         data_dir = tmp_path / "data"
         data_dir.mkdir()
         window.step1.set_folder(str(data_dir))
@@ -468,4 +457,4 @@ class TestOutputFolderRule:
         window._on_data_folder_committed(str(data_dir))
         window.step2.set_folder(str(data_dir / "somewhere_else"))
         assert window.workflow.readiness.output_folder_valid is False
-        assert "位于数据文件夹之内" in (window.workflow.gate_reason(Step.SCAN) or "")
+        assert "inside the data folder" in (window.workflow.gate_reason(Step.SCAN) or "")

@@ -1,4 +1,4 @@
-"""六态机 + 门禁表 —— 规范 §4 每一行一个测试。"""
+"""Six-state model + Action requirements —— standard §4 One test per row."""
 
 from __future__ import annotations
 
@@ -56,21 +56,21 @@ class TestGateScan:
     def test_disabled_without_data_folder(self):
         state = WorkflowState()
         reason = state.gate_reason(Step.SCAN)
-        assert reason == "请先在第①步选择一个存在的数据文件夹"
+        assert reason == "In Step 1, choose an existing data folder"
 
     def test_disabled_when_output_inside_data_folder(self):
         state = WorkflowState()
         state.readiness.data_folder_valid = True
         state.readiness.output_folder_valid = False
         reason = state.gate_reason(Step.SCAN)
-        assert reason == "输出文件夹不能位于数据文件夹之内"
+        assert reason == "Output folder cannot be inside the data folder"
 
     def test_uses_specific_output_reason_when_given(self):
         state = WorkflowState()
         state.readiness.data_folder_valid = True
         state.readiness.output_folder_valid = False
-        state.readiness.output_folder_reason = "输出目录不可写"
-        assert state.gate_reason(Step.SCAN) == "输出目录不可写"
+        state.readiness.output_folder_reason = "Output directory is not writable"
+        assert state.gate_reason(Step.SCAN) == "Output directory is not writable"
 
     def test_enabled_once_both_folders_are_valid(self):
         state = WorkflowState()
@@ -83,14 +83,14 @@ class TestGateParams:
     def test_disabled_without_a_selection(self):
         state = WorkflowState()
         reason = state.gate_reason(Step.PARAMS)
-        assert reason == "请先在第③步选择至少一个样品"
+        assert reason == "In Step 3, select at least one sample"
 
     def test_disabled_when_params_invalid(self):
         state = WorkflowState()
         state.readiness.scan_selection_count = 1
         state.readiness.params_valid = False
-        state.readiness.params_error = "k 最小值必须小于最大值"
-        assert state.gate_reason(Step.PARAMS) == "k 最小值必须小于最大值"
+        state.readiness.params_error = "k Minimum must be less than maximum"
+        assert state.gate_reason(Step.PARAMS) == "k Minimum must be less than maximum"
 
     def test_enabled_with_selection_and_valid_params(self):
         state = WorkflowState()
@@ -103,20 +103,20 @@ class TestGateExport:
     def test_disabled_without_a_batchable_selection(self):
         state = WorkflowState()
         reason = state.gate_reason(Step.EXPORT)
-        assert reason == "请先在第③步勾选至少一个可导出的候选"
+        assert reason == "In Step 3, select at least one exportable item"
 
     def test_disabled_without_a_product(self):
         state = WorkflowState()
         state.readiness.batchable_selection_count = 1
         reason = state.gate_reason(Step.EXPORT)
-        assert reason == "请至少勾选一项产物"
+        assert reason == "Select at least one output"
 
     def test_disabled_while_a_job_is_running(self):
         state = WorkflowState()
         state.readiness.batchable_selection_count = 1
         state.readiness.products_selected_count = 1
         state.readiness.job_running = True
-        assert state.gate_reason(Step.EXPORT) == "有作业正在运行"
+        assert state.gate_reason(Step.EXPORT) == "A job is running"
 
     def test_enabled_when_everything_is_ready(self):
         state = WorkflowState()

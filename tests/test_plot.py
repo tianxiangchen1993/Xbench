@@ -98,14 +98,14 @@ class TestCurves:
         residual = observed.y - calculated.y
         offset = np.mean(difference.y - residual)
         assert np.allclose(difference.y, residual + offset, atol=1e-9)
-        assert offset < np.min(observed.y), "残差应画在数据下方"
+        assert offset < np.min(observed.y), "Show residuals below the data"
 
     def test_an_unreadable_file_becomes_a_warning_not_a_crash(self, tmp_path):
         root = make_tree(tmp_path / "d")
-        (root / "S1" / "S1-qmax25.gr").write_text("完全不是数字\n", encoding="utf-8")
+        (root / "S1" / "S1-qmax25.gr").write_text("not numeric\n", encoding="utf-8")
         curves, _, warnings = curves_for_kind(scan(root).groups["S1"], DataKind.GR)
         assert warnings and "S1-qmax25.gr" in warnings[0]
-        assert curves, "一个坏文件不应让整张图空掉"
+        assert curves, "One bad file must not clear the plot"
 
     def test_lorch_is_called_out(self, tmp_path):
         root = make_tree(tmp_path / "d")
@@ -121,7 +121,7 @@ class TestAutoRange:
         curves, _, _ = curves_for_kind(group, DataKind.GR)
         limits = auto_x_limits(DataKind.GR, curves)
         assert limits is not None
-        assert limits[1] < 20, "衰减到噪声后的部分应被裁掉"
+        assert limits[1] < 20, "Crop after the signal decays"
 
     def test_a_q_axis_is_left_alone(self, group):
         curves, _, _ = curves_for_kind(group, DataKind.SQ)
@@ -143,7 +143,7 @@ class TestFigure:
         axes = figure.axes[0]
         assert any(
             np.allclose(line.get_ydata(), 1.0) for line in axes.lines
-        ), "S(Q) 应有 y=1 参考线"
+        ), "S(Q) Expected y=1 Reference line"
 
     def test_axis_labels_come_from_the_profile(self, group):
         curves, _, _ = curves_for_kind(group, DataKind.GR)
@@ -243,7 +243,7 @@ class TestFonts:
         assert configure_cjk_fonts() == first
 
     def test_it_reports_honestly_when_no_cjk_font_exists(self):
-        assert available_cjk_font(("绝对不存在的字体",)) is None
+        assert available_cjk_font(("Unavailable font Ω",)) is None
 
     def test_the_cjk_font_goes_last_not_first(self):
         """First would shadow the Latin face, losing U+207B on Windows."""
@@ -254,7 +254,7 @@ class TestFonts:
             pytest.skip("this machine has no CJK font")
         stack = matplotlib.rcParams["font.sans-serif"]
         assert stack[-1] == chosen
-        assert len(stack) > 1, "CJK 字体必须是回退项，不能是唯一项"
+        assert len(stack) > 1, "CJK Fallback font required, Additional fonts required"
 
     def test_the_font_is_not_duplicated_on_repeat_calls(self):
         import matplotlib

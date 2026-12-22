@@ -47,7 +47,7 @@ class TestSampleNamesWithDecimals:
         (tmp_path / "Li1.2Mn0.6Ni0.2O2-qmax20.gr").write_text(rows)
         (tmp_path / "Li1.5Mn0.5O2.nor").write_text(rows)
         inventory = scan(tmp_path)
-        assert len(inventory.groups) == 2, "两个不同组成被并成了一个样品"
+        assert len(inventory.groups) == 2, "Do not merge different compositions"
 
     def test_known_suffix_prefers_the_longest_match(self):
         assert known_suffix("a.lorch.gr") == ".lorch.gr"
@@ -138,7 +138,7 @@ class TestReaderTellsTheTruthAboutWhatItRead:
         table = read_table(path)
         assert table.n_rows == 2
         assert table.stopped_at_line == 3
-        assert table.warnings and "第 3 行" in table.warnings[0]
+        assert table.warnings and "Line 3" in table.warnings[0]
 
     def test_a_complete_read_warns_about_nothing(self, tmp_path):
         path = tmp_path / "clean.gr"
@@ -164,7 +164,7 @@ class TestProvenanceActuallyHashes:
         stat = path.stat()
         path.write_text("1 9\n3 4\n")           # same byte count
         os.utime(path, (stat.st_atime, stat.st_mtime))  # same mtime
-        assert record.is_stale(), "同样大小、同样修改时间的改写必须被发现"
+        assert record.is_stale(), "same size, Detect edits even with identical timestamps"
 
     def test_an_untouched_file_is_not_stale(self, tmp_path):
         path = tmp_path / "b.gr"
@@ -174,7 +174,7 @@ class TestProvenanceActuallyHashes:
 
 class TestProbeCannotContradictItself:
     def test_inconsistent_energy_and_wavelength_are_refused(self):
-        with pytest.raises(UnitError, match="不自洽"):
+        with pytest.raises(UnitError, match="inconsistent"):
             Probe(energy_ev=8000.0, wavelength_a=0.5)
 
     def test_consistent_values_are_accepted(self):

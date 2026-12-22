@@ -163,7 +163,7 @@ def test_empty_composite_request_raises(tmp_path):
     backend = FakeCompositeOrigin()
     session = OriginSession(backend, adopt_existing=True)
     req = OriginCompositeExportRequest(tmp_path / "empty.opju")
-    with pytest.raises(OriginSessionError, match="至少需要一项"):
+    with pytest.raises(OriginSessionError, match="requires at least one"):
         export_composite_project(session, req)
 
 

@@ -1,6 +1,6 @@
-"""Per-workbench session memory (规范 §8): ``%LOCALAPPDATA%\\XBench\\workbench.toml``.
+"""Per-workbench session memory (standard §8): ``%LOCALAPPDATA%\\XBench\\workbench.toml``.
 
-Deliberately not the repo's own config — OneDrive syncs this project across
+Deliberately not the repo's own config — cloud storage syncs this project across
 machines, and a file with another machine's absolute paths in it is worse than
 no memory at all.  One file, one ``[<workbench key>]`` table per window, so
 the three workbenches' settings coexist without one save clobbering another.

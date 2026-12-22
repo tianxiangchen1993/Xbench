@@ -228,7 +228,7 @@ class TestXBenchWorkbench:
             combo.setCurrentIndex(combo.findData("xas"))
             qapp.processEvents()
             log = window.activity_log.toPlainText()
-            assert "不在当前筛选范围内" in log, "被过滤掉的文件不能凭空消失"
+            assert "outside the current filter" in log, "Report filtered files"
         finally:
             window.runner.shutdown()
             window.close()
@@ -244,7 +244,7 @@ class TestXBenchWorkbench:
             combo.setCurrentIndex(combo.findData("xas"))
             qapp.processEvents()
             assert window.banner.isVisible()
-            assert "没有数据" in window.banner_label.text()
+            assert "No data" in window.banner_label.text()
         finally:
             window.runner.shutdown()
             window.close()
@@ -258,7 +258,7 @@ class TestExternalToolDetection:
     def test_a_missing_tool_reports_why(self, tmp_path):
         found = detect(LEGACY_TOOLS[0], start=tmp_path)
         assert not found.found
-        assert found.note, "没找到时必须说明原因，不能只是禁用按钮"
+        assert found.note, "Explain missing data, Give a reason for a disabled button"
 
     def test_a_bat_entry_point_is_launched_directly(self, tmp_path):
         """No `cmd /c start ""` wrapper: that empty argument is what broke."""
@@ -276,13 +276,13 @@ class TestExternalToolDetection:
         (tmp_path / "XAFS-Software").mkdir()
         found = detect(LEGACY_TOOLS[0], start=tmp_path)
         assert not found.found
-        assert "没有" in found.note
+        assert "No" in found.note
 
     def test_a_py_entry_point_runs_on_our_interpreter(self, tmp_path):
         """The whole point: one venv per machine instead of three setups.
 
         Each tool's own .bat hunts for a Conda env or a PATH Python that may
-        not exist on this computer — which is what "环境不匹配" means when the
+        not exist on this computer — which is what "Environment mismatch" means when the
         folder is synced between machines.
         """
         import sys
@@ -311,8 +311,8 @@ class TestDependencies:
 
     def test_every_tool_declares_what_it_imports(self):
         for tool in LEGACY_TOOLS:
-            assert tool.modules, f"{tool.key} 没有声明依赖模块"
-            assert tool.packages, f"{tool.key} 没有声明 pip 包名"
+            assert tool.modules, f"{tool.key} No dependency module declared"
+            assert tool.packages, f"{tool.key} Missing declaration pip package name"
 
     def test_originpro_is_optional_everywhere(self):
         """No Origin licence must not block scan/preview in the old tools."""
@@ -346,27 +346,27 @@ class TestDependencies:
         """The venv is built by `uv venv`, which puts **no pip** inside it.
 
         So `python -m pip install` fails on the first line with
-        "No module named pip" — the real cause of 依赖安装失败.  uv has to be
+        "No module named pip" — the real cause of Dependency installation failed.  uv has to be
         tried first when it is available, and every candidate must install
         into *this* interpreter rather than whatever is on PATH.
         """
         import sys
 
         candidates = install_commands(LEGACY_TOOLS[0])
-        assert candidates, "必须至少有一个安装候选命令"
+        assert candidates, "At least one install command is required"
         for command in candidates:
             assert sys.executable in command, command
             assert set(LEGACY_TOOLS[0].packages) <= set(command), command
         if any(part.endswith("uv") or part.endswith("uv.exe") for part in candidates[0]):
             assert candidates[0][1:3] == ["pip", "install"]
-            assert "--python" in candidates[0], "uv 必须被告知装进哪个解释器"
+            assert "--python" in candidates[0], "uv Identify the target interpreter"
 
     def test_pip_is_the_fallback_not_the_first_choice(self):
         import sys
 
         candidates = install_commands(LEGACY_TOOLS[0])
         pip_form = [sys.executable, "-m", "pip", "install"]
-        assert any(c[:4] == pip_form for c in candidates), "仍需保留 pip 回退"
+        assert any(c[:4] == pip_form for c in candidates), "Retain pip fallback"
 
     def test_a_tool_with_missing_deps_is_not_ready(self, tmp_path):
         folder = tmp_path / "XAFS-Software"
@@ -375,7 +375,7 @@ class TestDependencies:
         found = detect(LEGACY_TOOLS[0], start=tmp_path)
         if found.missing:
             assert not found.ready
-            assert "缺少依赖" in found.blocking_note
+            assert "Missing dependencies" in found.blocking_note
 
 
 class TestInstallButton:
@@ -392,15 +392,15 @@ class TestInstallButton:
             base = dict(tool=tool, path=entry, command=["python", str(entry)], note="t")
 
             launcher._apply_detection(tool.key, Detection(**base))
-            assert not install.isVisibleTo(launcher), f"{tool.key}: 依赖齐全时不应显示"
+            assert not install.isVisibleTo(launcher), f"{tool.key}: Hide when dependencies are installed"
 
             launcher._apply_detection(tool.key, Detection(**base, missing=("pandas",)))
-            assert install.isVisibleTo(launcher), f"{tool.key}: 缺依赖时必须显示"
+            assert install.isVisibleTo(launcher), f"{tool.key}: Show missing dependencies"
 
             launcher._apply_detection(
                 tool.key, Detection(**base, missing_optional=("originpro",))
             )
-            assert install.isVisibleTo(launcher), f"{tool.key}: 缺 originpro 时也要能补装"
+            assert install.isVisibleTo(launcher), f"{tool.key}: Missing originpro Allow installation"
 
     def test_launch_is_blocked_while_dependencies_are_missing(self, launcher, tmp_path):
         """Starting a tool that cannot import its GUI just shows a traceback."""
@@ -434,7 +434,7 @@ class TestInstallButton:
         monkeypatch.setattr(launcher_module, "optional_install_commands", lambda tool: [])
         assert launcher.install_dependencies("xafs") is True
         assert pump(qapp, 20.0, until=lambda: not launcher.runner.busy)
-        assert "失败" in launcher._status_xafs.text()
+        assert "Failed" in launcher._status_xafs.text()
         # The reason must be on screen, not only in a tooltip.
         assert launcher.detail_label.isVisible()
         assert launcher.detail_label.text().strip()
@@ -451,14 +451,14 @@ class TestExternalToolLaunching:
                 tool.key,
                 Detection(tool=tool, path=entry, command=["python", str(entry)], note="t"),
             )
-            assert not edit.isVisibleTo(launcher), f"{tool.key}: 找到时不显示路径"
+            assert not edit.isVisibleTo(launcher), f"{tool.key}: Hide resolved paths"
 
-            launcher._apply_detection(tool.key, Detection(tool=tool, note="未找到"))
-            assert edit.isVisibleTo(launcher), f"{tool.key}: 找不到时必须能手填"
+            launcher._apply_detection(tool.key, Detection(tool=tool, note="Not found"))
+            assert edit.isVisibleTo(launcher), f"{tool.key}: Allow manual entry"
 
     def test_typing_a_command_enables_launch_even_when_undetected(self, launcher):
         tool = next(t for t in LEGACY_TOOLS if t.key == "xafs")
-        launcher._apply_detection("xafs", Detection(tool=tool, note="未找到"))
+        launcher._apply_detection("xafs", Detection(tool=tool, note="Not found"))
         edit = launcher._command_edits["xafs"]
         button = launcher._button_xafs
         edit.setText("")
@@ -472,7 +472,7 @@ class TestExternalToolLaunching:
         called = []
         monkeypatch.setattr(launcher_module, "launch", lambda *a, **k: called.append(a))
         tool = next(t for t in LEGACY_TOOLS if t.key == "xafs")
-        launcher._apply_detection("xafs", Detection(tool=tool, note="未找到"))
+        launcher._apply_detection("xafs", Detection(tool=tool, note="Not found"))
         launcher._command_edits["xafs"].setText("   ")
         assert launcher.launch_tool("xafs") is False
         assert not called
@@ -481,12 +481,12 @@ class TestExternalToolLaunching:
         import xbench_app.launcher as launcher_module
 
         def boom(*_args, **_kwargs):
-            raise OSError("拒绝访问")
+            raise OSError("Access denied")
 
         monkeypatch.setattr(launcher_module, "launch", boom)
         launcher._command_edits["xafs"].setText("whatever.bat")
         assert launcher.launch_tool("xafs") is False
-        assert "启动失败" in launcher._status_xafs.text()
+        assert "Launch failed" in launcher._status_xafs.text()
 
     def test_an_edited_command_is_passed_to_the_shell_as_a_string(self, launcher, monkeypatch):
         """Let cmd.exe do its own quoting instead of re-splitting backslashes."""
@@ -532,7 +532,7 @@ class TestExternalToolLaunching:
         # And the detected text left unedited in the field is still the list.
         launcher._command_edits["xafs"].setText(detection.display_command)
         assert launcher.launch_tool("xafs") is True
-        assert seen == [[str(entry)], [str(entry)]], "未编辑的命令必须按列表原样启动"
+        assert seen == [[str(entry)], [str(entry)]], "Use the original argument list"
 
     def test_a_windows_path_with_spaces_survives_detection(self, tmp_path):
         """list2cmdline quotes it; the launcher must not re-split that quoting."""
@@ -559,7 +559,7 @@ class TestPep723ScriptsUseUv:
     ``origin_total_scattering_gui.py`` carries a PEP 723 header asking for
     ``originpro>=1.1.13`` and spawns its Origin worker with ``sys.executable``.
     Launching it on XBench's interpreter ignored that declaration, so the GUI
-    started fine and then answered「Origin 任务失败」the moment it drove Origin.
+    started fine and then answered“Origin Task failed”the moment it drove Origin.
     """
 
     def test_an_inline_metadata_block_is_recognised(self, tmp_path):

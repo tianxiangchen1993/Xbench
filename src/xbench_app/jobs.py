@@ -26,7 +26,7 @@ class JobRunner(QObject):
         finished: ``(name, result)`` — it succeeded.
         failed: ``(name, message, traceback_text)`` — it raised.
         message: ``(text)`` — progress line for the activity log.
-        progress: ``(done, total, label)`` — 规范 §3.5's ``n / N · 正在写 …``.
+        progress: ``(done, total, label)`` — standard §3.5's ``n / N · Writing …``.
             Not every job reports it; a step that never calls :meth:`report_progress`
             just never emits this signal, and callers treat silence as "no
             determinate progress to show."
@@ -74,7 +74,7 @@ class JobRunner(QObject):
     def submit(self, name: str, work: Callable[[], Any]) -> None:
         """Queue ``work``.  Results arrive on the GUI thread via signals."""
         if self._shutdown:
-            raise RuntimeError("JobRunner 已关闭")
+            raise RuntimeError("JobRunner Closed")
         self._set_busy(True)
         self.started.emit(name)
 

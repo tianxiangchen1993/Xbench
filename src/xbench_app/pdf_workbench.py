@@ -45,7 +45,7 @@ class PdfWorkbenchWindow(QMainWindow):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("XBench — PDF / G(r) 工作台")
+        self.setWindowTitle("XBench — PDF / G(r) Workbench")
         self.setMinimumSize(1180, 760)
         self.resize(1440, 900)
         self.setWindowFlag(Qt.WindowType.Window, True)
@@ -67,7 +67,7 @@ class PdfWorkbenchWindow(QMainWindow):
         self._items: dict[str, PdfPlotItem] = {}
         self._connect()
         self._set_state(PdfWorkbenchState.EMPTY)
-        self.log("PDF 工作台已打开；源数据只读，不做拟合或转换。")
+        self.log("PDF Workbench opened. Source data is read-only, No fitting or conversion.")
 
     @property
     def state(self) -> PdfWorkbenchState:
@@ -98,7 +98,7 @@ class PdfWorkbenchWindow(QMainWindow):
         existing = tuple(entry.row.path for entry in self._entries.values())
         requested = tuple(dict.fromkeys((*existing, *paths)))
         self._set_state(PdfWorkbenchState.LOADING)
-        self.log(f"开始读取 {len(requested)} 个输入…")
+        self.log(f"Reading {len(requested)} inputs…")
         self.runner.submit(f"load:{token}", lambda: load_pdf_inputs(requested))
 
     def export_to(
@@ -115,11 +115,11 @@ class PdfWorkbenchWindow(QMainWindow):
         )
         context = build_report_context(selected, self.plot_panel.view_state)
         if context is None:
-            self._set_state(PdfWorkbenchState.ERROR, "请先选择至少一条有效曲线")
+            self._set_state(PdfWorkbenchState.ERROR, "Select at least one valid curve")
             return
         token = self._generation
         self._set_state(PdfWorkbenchState.EXPORTING)
-        self.log(f"导出 {fmt.value.upper()}：{destination}")
+        self.log(f"Export {fmt.value.upper()}: {destination}")
         self.runner.submit(
             f"report:{token}",
             lambda: export_report(context, destination, fmt, overwrite=overwrite),
@@ -130,11 +130,11 @@ class PdfWorkbenchWindow(QMainWindow):
             return
         payload = self.plot_panel.payload
         if not payload.items:
-            self._set_state(PdfWorkbenchState.ERROR, "请先选择至少一条有效曲线")
+            self._set_state(PdfWorkbenchState.ERROR, "Select at least one valid curve")
             return
         token = self._generation
         self._set_state(PdfWorkbenchState.EXPORTING)
-        self.log(f"导出 OriginPro 工程：{destination}")
+        self.log(f"Export OriginPro Project: {destination}")
         self.runner.submit(
             f"origin:{token}",
             lambda: export_pdf_selection(payload, destination),
@@ -150,7 +150,7 @@ class PdfWorkbenchWindow(QMainWindow):
         self.ui.export.setEnabled(False)
         self.ui.export_origin.setEnabled(False)
         self._set_state(PdfWorkbenchState.EMPTY)
-        self.log("已清空工作区；尚未结束的旧结果将被忽略。")
+        self.log("Workspace cleared. Pending results from earlier tasks will be ignored.")
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls() and not self.runner.busy:
@@ -182,7 +182,7 @@ class PdfWorkbenchWindow(QMainWindow):
         fmt = ReportFormat(str(action.data()))
         chosen = choose_report_destination(self, fmt)
         if chosen is None:
-            self.log("已取消导出；原文件保持不变。")
+            self.log("Export cancelled. Source files unchanged.")
             return
         target, overwrite = chosen
         self.export_to(target, fmt, overwrite=overwrite)
@@ -194,20 +194,20 @@ class PdfWorkbenchWindow(QMainWindow):
     def _on_finished(self, name: str, result) -> None:
         token = self._token(name)
         if not self._alive or token != self._generation:
-            self.log(f"已忽略过期任务结果：{name}")
+            self.log(f"Stale task results ignored: {name}")
             return
         if name.startswith("load:") and isinstance(result, PdfLoadResult):
             self._apply_load_result(result)
         elif name.startswith(("report:", "origin:")) and isinstance(result, Path):
             self._set_state(self._content_state)
-            self.log(f"导出完成：{result}")
+            self.log(f"Export complete: {result}")
 
     def _on_failed(self, name: str, message: str, traceback_text: str) -> None:
         if not self._alive or self._token(name) != self._generation:
             return
         self._set_state(PdfWorkbenchState.ERROR, message)
         self.plot_panel.show_error(message)
-        self.log(f"任务失败：{message}\n{traceback_text}")
+        self.log(f"Task failed: {message}\n{traceback_text}")
 
     def _apply_load_result(self, result: PdfLoadResult) -> None:
         self._content_state = result.state
@@ -230,7 +230,7 @@ class PdfWorkbenchWindow(QMainWindow):
             for warning in entry.item.warnings
         )
         for issue in dict.fromkeys((*result.issues, *item_warnings)):
-            self.log(f"警告：{issue}")
+            self.log(f"Warning: {issue}")
 
     def _selection_changed(
         self,
@@ -271,7 +271,7 @@ class PdfWorkbenchWindow(QMainWindow):
         self._state = state
         count = self.model.rowCount()
         ready = len(self._items)
-        self.ui.summary.setText(f"{count} 个文件 · {ready} 个可绘制 · {state.value}")
+        self.ui.summary.setText(f"{count} files · {ready} plottable · {state.value}")
         self.statusBar().showMessage(detail.splitlines()[0] if detail else state.value)
 
     @staticmethod

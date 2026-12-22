@@ -22,14 +22,14 @@ from .units import pdf_real_space_resolution, pdf_termination_ripple_period
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="xbench-core",
-        description="扫描数据目录，报告 XBench 识别到的样品、技术与问题",
+        description="Scan data directory, Report XBench Detected samples, techniques and issues",
     )
     parser.add_argument("root", type=Path, nargs="?", default=Path.cwd(),
-                        help="要扫描的数据目录（默认当前目录）")
+                        help="Directory to scan (Defaults to current directory)")
     parser.add_argument("--identity", type=Path, default=None,
-                        help="样品身份映射文件，每行 source=target")
+                        help="Sample mapping file, Per line source=target")
     parser.add_argument("--inspect", action="store_true",
-                        help="逐个读取文件并报告行数、列名与 Q_max 分辨率极限")
+                        help="Read each file and report rows, column names and Q_max Resolution limit")
     parser.add_argument("--version", action="version", version=f"xbench_core {__version__}")
     return parser
 
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             identity = parse_identity_mapping(args.identity.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            print(f"样品身份映射读取失败：{exc}", file=sys.stderr)
+            print(f"Cannot read sample mapping: {exc}", file=sys.stderr)
             return 2
 
     try:
@@ -65,21 +65,21 @@ def main(argv: list[str] | None = None) -> int:
     if not args.inspect:
         return 0
 
-    print("\n逐文件检查：")
+    print("\n Check each file: ")
     failures = 0
     for sample_id in inventory.sample_ids:
         for found in inventory.groups[sample_id].files:
             try:
                 kind, table = read_typed(found.path)
                 detail = (
-                    f"{table.n_rows} 行 × {table.n_columns} 列  "
+                    f"{table.n_rows} row × {table.n_columns} Column  "
                     f"[{', '.join(table.columns)}]"
                 )
                 if found.qmax is not None:
                     detail += (
                         f"  Qmax={found.qmax:g}"
                         f" → Δr=π/Qmax={pdf_real_space_resolution(found.qmax):.3f} Å"
-                        f"，截断振荡周期 2π/Qmax="
+                        f", Termination ripple period 2π/Qmax="
                         f"{pdf_termination_ripple_period(found.qmax):.3f} Å"
                     )
                 if kind.value == "fgr":
@@ -88,9 +88,9 @@ def main(argv: list[str] | None = None) -> int:
                     # not an inspection report.
                     convention, offset = fgr_difference_convention(table)
                     if convention is DifferenceConvention.UNKNOWN:
-                        detail += "  差值列不是简单残差，勿直接重算"
+                        detail += "  Difference column is not a simple residual, Do not recalculate automatically"
                     else:
-                        detail += f"  差值约定={convention}，显示偏移={offset:+.4f}"
+                        detail += f"  Difference convention={convention}, Display offset={offset:+.4f}"
             except XBenchError as exc:
                 failures += 1
                 print(f"  ✗ {found.path.name}\n     {exc}")
@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
             for note in table.warnings:
                 print(f"     ⚠ {note}")
     if failures:
-        print(f"\n{failures} 个文件无法读取。")
+        print(f"\n{failures} unreadable files.")
         return 1
     return 0
 

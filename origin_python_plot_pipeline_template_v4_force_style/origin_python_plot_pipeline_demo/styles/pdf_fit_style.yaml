@@ -1,0 +1,36 @@
+figure:
+  width_cm: 8.5
+  height_cm: 6.5
+  dpi: 600
+
+font:
+  family: Arial
+  axis_label_size: 9
+  tick_size: 8
+  legend_size: 8
+
+line:
+  data_width: 1.2
+  fit_width: 1.1
+  diff_width: 0.9
+
+axis:
+  tick_direction: in
+  major_tick_length: 4
+  minor_tick_length: 2
+  xlabel: r / Å
+  ylabel: G(r)
+
+legend:
+  show: true
+  position: best
+  frame: false
+
+difference:
+  auto_offset: true
+  offset_ratio: 0.22
+
+export:
+  formats:
+    - png
+    - pdf

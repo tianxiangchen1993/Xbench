@@ -14,3 +14,6 @@
 *.tgz binary
 *.tar.gz binary
 *.pdf binary
+*.zip binary
+*.cmd text eol=crlf
+*.bat text eol=crlf

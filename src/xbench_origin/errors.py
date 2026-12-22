@@ -25,11 +25,11 @@ class OriginUnavailable(OriginError):
 
     def __init__(self, reason: str) -> None:
         super().__init__(
-            f"无法连接 OriginPro：{reason}\n"
-            "请确认：① 已安装 OriginPro 2021 或更新版本；"
-            "② 当前 Python 是 64 位 CPython 3.12（originpro 不支持 3.13）；"
-            "③ 已 pip install originpro。\n"
-            "没有 Origin 时仍可导出 CSV/Excel。"
+            f"Cannot connect to OriginPro: {reason}\n"
+            "Check: ① Installed OriginPro 2021 or later. "
+            "② Current Python Yes 64 bit CPython 3.12 (originpro Unsupported 3.13). "
+            "③ already pip install originpro.\n"
+            "No Origin export remains available CSV/Excel."
         )
         self.reason = reason
 
@@ -42,7 +42,7 @@ class OriginSaveError(OriginError):
     """Origin reported success but produced no usable project file."""
 
     def __init__(self, path: Path | str, detail: str = "") -> None:
-        message = f"Origin 未能写出工程文件：{path}"
+        message = f"Origin Could not write project file: {path}"
         if detail:
             message = f"{message}\n{detail}"
         super().__init__(message)

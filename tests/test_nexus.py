@@ -23,7 +23,7 @@ def xas_signal() -> Signal:
         quantity="Normalised μ(E)",
         sigma=np.full(E.size, 0.01),
         metadata={"sample_id": "Cu-foil", "label": "Cu K", "edge": "Cu K"},
-        original_metadata={"header_lines": ["# Athena export", "# 中文注释"]},
+        original_metadata={"header_lines": ["# Athena export", "# Test comment"]},
     )
 
 
@@ -38,7 +38,7 @@ class TestRoundTrip:
         assert loaded.axes[0].name == "energy" and loaded.axes[0].unit == "eV"
         assert loaded.quantity == "Normalised μ(E)"
         assert loaded.metadata["sample_id"] == "Cu-foil"
-        assert loaded.original_metadata["header_lines"][1] == "# 中文注释"
+        assert loaded.original_metadata["header_lines"][1] == "# Test comment"
 
     def test_an_operando_series_keeps_both_axes(self, tmp_path):
         scans = [xas_signal().evolve(data=xas_signal().data * k) for k in (1.0, 1.1, 1.2)]

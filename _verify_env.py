@@ -38,7 +38,7 @@ def customtkinter_is_whole():
     if getattr(ctk, "__file__", None) is None:
         raise AssertionError(
             "customtkinter is an empty namespace package - the wheel install "
-            "did not finish (uv hardlink vs OneDrive, os error 396)"
+            "did not finish (uv hardlink vs cloud storage, os error 396)"
         )
     ctk.set_appearance_mode("light")
 

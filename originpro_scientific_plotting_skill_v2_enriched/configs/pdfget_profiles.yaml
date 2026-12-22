@@ -1,0 +1,61 @@
+PDF_IQ:
+  extension: ".iq"
+  x_label: "Q (Å⁻¹)"
+  y_label: "I(Q)"
+  plot_type: "line"
+  reference_line: null
+  origin_project_group: "PDFget_IQ_SQ_FQ_GR"
+
+PDF_SQ:
+  extension: ".sq"
+  x_label: "Q (Å⁻¹)"
+  y_label: "S(Q)"
+  plot_type: "line"
+  reference_line:
+    y: 1
+    style: "gray_dashed"
+  origin_project_group: "PDFget_IQ_SQ_FQ_GR"
+
+PDF_FQ:
+  extension: ".fq"
+  x_label: "Q (Å⁻¹)"
+  y_label: "F(Q)"
+  plot_type: "line"
+  reference_line:
+    y: 0
+    style: "gray_dashed"
+  origin_project_group: "PDFget_IQ_SQ_FQ_GR"
+
+PDF_GR:
+  extension: ".gr"
+  x_label: "r (Å)"
+  y_label: "G(r)"
+  plot_type: "line"
+  preferred_x_range: [0, 30]
+  reference_line:
+    y: 0
+    style: "gray_dashed"
+  origin_project_group: "PDFget_IQ_SQ_FQ_GR"
+
+PDF_GR_LORCH:
+  filename_suffix: ".lorch.gr"
+  base_profile: "PDF_GR"
+  label_suffix: "Lorch"
+  origin_project_group: "PDFget_IQ_SQ_FQ_GR"
+
+PDF_GR_ZOOM:
+  base_profile: "PDF_GR"
+  preferred_x_ranges:
+    - [1, 6]
+    - [1, 10]
+    - [10, 30]
+  origin_project_group: "PDFget_IQ_SQ_FQ_GR"
+
+XYE_RAW_DIFFRACTION:
+  extensions:
+    - ".xy"
+    - ".xye"
+  x_label: "2θ / Q"
+  y_label: "Intensity"
+  plot_type: "line"
+  origin_project_group: "XYE_raw_diffraction"

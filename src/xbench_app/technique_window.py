@@ -5,7 +5,7 @@ the launcher's three technique cards start the group's *existing* programs, and
 this window is the fourth card — the one thing none of them can do, which is
 read XAS, XRD/TOPAS and total-scattering data out of a single folder and draw
 them all in one style.  :data:`WORKBENCHES` survives from the old design purely
-as the 只看 filter, narrowing the view without re-walking the folder.
+as the Filter filter, narrowing the view without re-walking the folder.
 
 Structure inside a window follows the TOPAS ``GUI_REDESIGN_PLAN``: workflow
 destinations rather than file-type tabs, one primary action per view, and an
@@ -71,7 +71,7 @@ __all__ = [
     "WorkbenchSpec",
 ]
 
-WORKFLOW_STEPS = ("① 扫描数据", "② 预览曲线", "③ 导出")
+WORKFLOW_STEPS = ("① Scan data", "② Preview curves", "③ Export")
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,35 +93,35 @@ class WorkbenchSpec:
 #: read all three techniques from one folder and draw them in one style.
 ALL_TECHNIQUES = WorkbenchSpec(
     key="xbench",
-    title="XBench 预览工作台",
-    subtitle="跨技术扫描 · 统一风格预览 · PNG 批量导出",
+    title="XBench Preview workbench",
+    subtitle="Cross-technique scan · Consistent plot styling · PNG Batch export",
     techniques=frozenset(Technique),
-    hint="一次扫描认全三种技术的数据，用同一套调色板和线宽出图",
+    hint="Find data for all three techniques in one scan, Apply a common palette and line width",
 )
 
 #: Technique slices.  Once these were three separate windows; they are now
-#: only the 只看 filter's options — the same scan, seen one technique at a time.
+#: only the Filter filter's options — the same scan, seen one technique at a time.
 WORKBENCHES: tuple[WorkbenchSpec, ...] = (
     WorkbenchSpec(
         key="xas",
-        title="XAS 工作台",
-        subtitle="X 射线吸收谱",
+        title="XAS Workbench",
+        subtitle="X-ray absorption spectra",
         techniques=frozenset({Technique.XAS}),
-        hint="Athena / Artemis 导出：.nor  .nder  .chik3  .chir_mag  .lcf",
+        hint="Athena / Artemis Export: .nor  .nder  .chik3  .chir_mag  .lcf",
     ),
     WorkbenchSpec(
         key="xrd",
-        title="XRD / TOPAS 工作台",
-        subtitle="衍射与 Rietveld 精修",
+        title="XRD / TOPAS Workbench",
+        subtitle="Diffraction and Rietveld refinement",
         techniques=frozenset({Technique.XRD, Technique.ND}),
-        hint="TOPAS 导出与衍射图样：.xye  X_Yobs.xy  hklm_d_Th2_Ip.txt",
+        hint="TOPAS exports and diffraction patterns: .xye  X_Yobs.xy  hklm_d_Th2_Ip.txt",
     ),
     WorkbenchSpec(
         key="pdf",
-        title="PDF / 全散射工作台",
-        subtitle="对分布函数",
+        title="PDF / Total scattering workbench",
+        subtitle="Pair distribution function",
         techniques=frozenset({Technique.TOTAL_SCATTERING}),
-        hint="PDFgetX / PDFgui 导出：.iq  .sq  .fq  .gr  .lorch.gr  .fgr",
+        hint="PDFgetX / PDFgui Export: .iq  .sq  .fq  .gr  .lorch.gr  .fgr",
     ),
 )
 
@@ -181,7 +181,7 @@ class TechniqueWindow(QMainWindow):
         drawer_layout = QVBoxLayout(drawer)
         drawer_layout.setContentsMargins(16, 8, 16, 8)
         drawer_layout.setSpacing(4)
-        heading = QLabel("活动记录")
+        heading = QLabel("Activity log")
         heading.setStyleSheet("font-weight: 600;")
         drawer_layout.addWidget(heading)
         self.activity_log = QPlainTextEdit()
@@ -204,9 +204,9 @@ class TechniqueWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.status = self.statusBar()
-        self.status.showMessage("就绪")
-        self.log(f"{self.spec.title} 已打开。{self.spec.hint}")
-        self.log("第一步：选择数据目录并扫描。只显示本工作台负责的技术。")
+        self.status.showMessage("Ready")
+        self.log(f"{self.spec.title} Opened.{self.spec.hint}")
+        self.log("Step 1: Choose a directory and scan.Only the selected technique is shown.")
 
     def _build_banner(self) -> QFrame:
         """An inline problem banner.
@@ -225,7 +225,7 @@ class TechniqueWindow(QMainWindow):
         self.banner_label = QLabel("")
         self.banner_label.setWordWrap(True)
         banner_layout.addWidget(self.banner_label, 1)
-        self.banner_dismiss = QPushButton("知道了")
+        self.banner_dismiss = QPushButton("OK")
         self.banner_dismiss.clicked.connect(self.clear_banner)
         banner_layout.addWidget(self.banner_dismiss)
         self.banner.setVisible(False)
@@ -234,7 +234,7 @@ class TechniqueWindow(QMainWindow):
     def show_banner(self, title: str, message: str, level: str = "error") -> None:
         """Report a problem inline, and put the detail in the activity log."""
         first_line = message.strip().splitlines()[0] if message.strip() else ""
-        self.banner_label.setText(f"<b>{title}</b>　{first_line}")
+        self.banner_label.setText(f"<b>{title}</b> {first_line}")
         self.banner_label.setProperty("state", level)
         self.banner_label.style().unpolish(self.banner_label)
         self.banner_label.style().polish(self.banner_label)
@@ -243,7 +243,7 @@ class TechniqueWindow(QMainWindow):
             f"QFrame#Banner {{ background: #FFFFFF; border-bottom: 2px solid {colour}; }}"
         )
         self.banner.setVisible(True)
-        self.log(f"{title}：{message}")
+        self.log(f"{title}: {message}")
 
     def clear_banner(self) -> None:
         self.banner.setVisible(False)
@@ -276,16 +276,16 @@ class TechniqueWindow(QMainWindow):
         self.preview_pane.set_busy(busy)
         self.export_pane.set_busy(busy)
         self.rail.setEnabled(not busy)
-        self.status.showMessage("正在处理…" if busy else "就绪")
+        self.status.showMessage("Processing…" if busy else "Ready")
 
     # ---- jobs -----------------------------------------------------------
 
     def _start_scan(self, root: Path, identity) -> None:
         if not root.is_dir():
-            self._warn("目录不存在", f"找不到目录：{root}")
+            self._warn("Directory does not exist", f"Directory not found: {root}")
             return
         self.clear_banner()
-        self.log(f"开始扫描：{root}")
+        self.log(f"Start scan: {root}")
         self.runner.submit("scan", lambda: scan(root, identity=identity))
 
     def _start_preview(
@@ -298,7 +298,7 @@ class TechniqueWindow(QMainWindow):
         #: Remembered so the finished figure is labelled with the profile it
         #: was built from, whatever the combo box says by the time it arrives.
         self._preview_profile = profile_name
-        self.log(f"生成预览：{sample_id} / {kind}（样式 {profile_name}）")
+        self.log(f"Generate preview: {sample_id} / {kind} (Style {profile_name})")
         self.runner.submit(
             "preview",
             lambda: preview_for_kind(
@@ -308,7 +308,7 @@ class TechniqueWindow(QMainWindow):
 
     def _start_png_export(self, directory: Path, all_samples: bool) -> None:
         if self._inventory is None:
-            self._warn("尚未扫描", "请先在第一步扫描一个数据目录。")
+            self._warn("No scan yet", "Scan a data directory in step 1 first.")
             return
         profile = profile_named(self.preview_pane.profile_combo.currentText())
         if all_samples:
@@ -317,13 +317,13 @@ class TechniqueWindow(QMainWindow):
             current, _ = self.preview_pane.current_selection()
             sample_ids = [current] if current else []
         if not sample_ids:
-            self._warn("没有样品", "扫描结果里没有可导出的样品。")
+            self._warn("No samples", "No exportable samples found.")
             return
 
         inventory = self._inventory
         runner = self.runner
         # The same x-range the preview is showing.  Batch export used to take
-        # the defaults, so unchecking 自动裁剪 and setting a range changed the
+        # the defaults, so unchecking Auto-crop and setting a range changed the
         # figure on screen and nothing about the files — the opposite of this
         # module's promise that what is on screen is what the paper gets.
         x_limits = self.preview_pane.x_limits()
@@ -334,7 +334,7 @@ class TechniqueWindow(QMainWindow):
             written: list[Path] = []
             for sample_id in sample_ids:
                 if runner.cancelled:
-                    runner.log("导出已中止（窗口关闭）")
+                    runner.log("Export interrupted (Window closed)")
                     break
                 group = inventory.groups[sample_id]
                 for kind in plottable_kinds(group):
@@ -348,14 +348,14 @@ class TechniqueWindow(QMainWindow):
                     safe = f"{sample_id}_{kind}".replace("/", "_").replace(" ", "_")
                     written.append(save_png(result.figure, directory / f"{safe}.png",
                                             profile=profile))
-                    runner.log(f"已写出 {written[-1].name}")
+                    runner.log(f"Written {written[-1].name}")
             return written, skipped
 
-        self.log(f"开始导出 PNG，共 {len(sample_ids)} 个样品 → {directory}")
+        self.log(f"Start export PNG, Total {len(sample_ids)} samples → {directory}")
         self.runner.submit("png", work)
 
     def _start_origin_check(self) -> None:
-        self.log("检测 OriginPro…")
+        self.log("Detect OriginPro…")
 
         def work() -> tuple[bool, str, str]:
             # Through OriginService, not a bare import.  The service is what
@@ -374,18 +374,18 @@ class TechniqueWindow(QMainWindow):
                 shutdown_service(wait=False)
                 detail = str(exc)
                 return False, detail.splitlines()[0], detail
-            where = "已接管你已打开的 Origin" if adopted else "已新建后台会话"
-            summary = f"OriginPro 可用（{where}）。导出在唯一的会话中串行执行。"
+            where = "Using the existing Origin" if adopted else "Background session created"
+            summary = f"OriginPro Available ({where}).Exports run sequentially in one session."
             return True, summary, summary + "\n" + ORIGIN_EXPORT_PENDING_REASON
 
         self.runner.submit("origin_check", work)
 
     def _start_origin_export(self, target: Path, verify: bool) -> None:
         if not ORIGIN_EXPORT_READY:  # pragma: no cover - button is disabled
-            self._warn("Origin 建图逻辑尚未接入", ORIGIN_EXPORT_PENDING_REASON)
+            self._warn("Origin Plot builder unavailable", ORIGIN_EXPORT_PENDING_REASON)
             return
         if self._inventory is None or not self._inventory.groups:
-            self._warn("尚未扫描", "请先在第一步扫描一个数据目录。")
+            self._warn("No scan yet", "Scan a data directory in step 1 first.")
             return
 
         all_samples = self.export_pane.all_samples.isChecked()
@@ -395,7 +395,7 @@ class TechniqueWindow(QMainWindow):
             current, _ = self.preview_pane.current_selection()
             sample_ids = [current] if current else []
         if not sample_ids:
-            self._warn("没有选中的样品", "请先在第二步选择一个样品，或勾选「导出全部样品」。")
+            self._warn("No samples selected", "Choose a sample in step 2, or select“Export all samples”.")
             return
 
         profile_name = self.preview_pane.profile_combo.currentText()
@@ -403,7 +403,7 @@ class TechniqueWindow(QMainWindow):
         inventory = self._inventory
 
         def work(runner: JobRunner) -> Path:
-            runner.log(f"正在准备 Origin 导出数据（{len(sample_ids)} 个样品）…")
+            runner.log(f"Preparing Origin Export data ({len(sample_ids)} samples)…")
             pdf_items: list[OriginPdfItem] = []
             xrd_items: list[OriginXrdItem] = []
             xas_items: list[OriginXasItem] = []
@@ -419,7 +419,7 @@ class TechniqueWindow(QMainWindow):
                     try:
                         _, table = read_typed(found.path)
                     except Exception as exc:  # noqa: BLE001
-                        runner.log(f"  ⚠ 跳过无法读取的文件 {found.path.name}: {exc}")
+                        runner.log(f"  ⚠ Skip unreadable files {found.path.name}: {exc}")
                         continue
 
                     if kind == DataKind.HKL_TICKS:
@@ -439,7 +439,7 @@ class TechniqueWindow(QMainWindow):
                             )
                         )
                         runner.log(
-                            f"  · HKL tick：{sid} / {phase_name}（{len(positions)} 条）"
+                            f"  · HKL tick: {sid} / {phase_name} ({len(positions)} entries)"
                         )
                         continue
 
@@ -543,15 +543,15 @@ class TechniqueWindow(QMainWindow):
 
             total_items = len(pdf_items) + len(xrd_items) + len(xas_items)
             if total_items == 0:
-                raise OriginSessionError("所选样品没有可导出的有效数据")
+                raise OriginSessionError("No valid data to export for selected samples")
 
-            runner.log(f"已准备 {total_items} 个图目，正在调用 Origin 会话…")
+            runner.log(f"Prepared {total_items} plots, Calling Origin session…")
             service = ensure_service()
             verify_dir = None
             if verify:
                 verify_dir = target.parent / f".xbench-verify-{target.stem}"
                 verify_dir.mkdir(parents=True, exist_ok=True)
-                runner.log(f"已开启像素校验，工作目录：{verify_dir}")
+                runner.log(f"Pixel check enabled, Working directory: {verify_dir}")
             req = OriginCompositeExportRequest(
                 destination=target,
                 pdf_items=tuple(pdf_items),
@@ -562,11 +562,11 @@ class TechniqueWindow(QMainWindow):
             )
             out_path = service.run_sync(lambda s: export_composite_project(s, req))
             if verify:
-                runner.log("像素校验通过：保存前后图页一致")
-            runner.log(f"Origin 工程生成成功：{out_path.name}")
+                runner.log("Pixel check passed: Pages match after reopening")
+            runner.log(f"Origin Project created: {out_path.name}")
             return out_path
 
-        self.log(f"开始导出 Origin 工程 → {target}")
+        self.log(f"Start export Origin Project → {target}")
         self.runner.submit("origin_export", work)
 
     # ---- job results ----------------------------------------------------
@@ -595,18 +595,18 @@ class TechniqueWindow(QMainWindow):
 
         dropped = full.n_files - inventory.n_files
         if dropped:
-            self.log(f"（另有 {dropped} 个文件不在当前筛选范围内）")
+            self.log(f" (Additional {dropped} files outside the current filter)")
         if not inventory.groups:
             self.show_banner(
-                "当前筛选下没有数据",
-                f"该目录里没有匹配的文件。{self.spec.hint}",
+                "No data for this filter",
+                f"No matching files in this folder.{self.spec.hint}",
                 level="warning",
             )
         else:
             self.clear_banner()
 
     def _on_started(self, name: str) -> None:
-        self.status.showMessage(f"正在执行：{name}")
+        self.status.showMessage(f"Running: {name}")
 
     def _on_finished(self, name: str, result: object) -> None:
         if name == "scan":
@@ -614,20 +614,20 @@ class TechniqueWindow(QMainWindow):
             self._show_inventory(result)
             inventory = self._inventory
             self.log(
-                f"扫描完成：{inventory.n_files} 个数据文件，"
-                f"{len(inventory.groups)} 个样品，"
-                f"{len(inventory.unrecognised)} 个未识别文件"
+                f"Scan complete: {inventory.n_files} data files, "
+                f"{len(inventory.groups)} samples, "
+                f"{len(inventory.unrecognised)} unrecognized files"
             )
             for group in inventory.groups_with_issues():
                 self.log(
-                    f"  ⚠ {group.sample_id}："
-                    + "、".join(str(issue) for issue in group.issues)
+                    f"  ⚠ {group.sample_id}: "
+                    + ", ".join(str(issue) for issue in group.issues)
                 )
             if inventory.groups:
                 self.rail.setCurrentRow(1)
         elif name == "preview":
             self.preview_pane.show_result(result, self._preview_profile)
-            self.log(f"预览完成：{result.curve_count} 条曲线")
+            self.log(f"Preview complete: {result.curve_count} curves")
             for note in result.notes:
                 self.log(f"  · {note}")
             for warning in result.warnings:
@@ -637,17 +637,17 @@ class TechniqueWindow(QMainWindow):
             for path in paths:
                 self.export_pane.add_record(str(path))
             if paths:
-                self.log(f"PNG 导出完成：{len(paths)} 个文件")
+                self.log(f"PNG Export complete: {len(paths)} files")
                 if skipped:
-                    self.log(f"  ⚠ {len(skipped)} 项没有可绘制的曲线，已跳过")
+                    self.log(f"  ⚠ {len(skipped)} items have no curves to plot, Skipped")
             else:
-                # "导出完成：0 个文件" reads as success and sends the user off
+                # "Export complete: 0 files" reads as success and sends the user off
                 # to look for figures that were never written.
-                self.log("PNG 导出结束，但没有写出任何文件")
+                self.log("PNG Export finished, No files were written")
                 self.show_banner(
-                    "没有导出任何图",
-                    "所选样品里没有可绘制的曲线 —— 通常是文件读取失败，"
-                    "或当前筛选把数据排除在外了。详情见活动记录。",
+                    "No plots exported",
+                    "No curves for selected samples —— Check file readability, "
+                    "and current filters.See the activity log.",
                     level="warning",
                 )
         elif name == "origin_check":
@@ -656,18 +656,18 @@ class TechniqueWindow(QMainWindow):
             for line in detail.splitlines():
                 self.log(line)
             if not available:
-                self.show_banner("OriginPro 不可用", summary, level="warning")
+                self.show_banner("OriginPro Unavailable", summary, level="warning")
         elif name == "origin_export":
             path = result
             self.export_pane.add_record(str(path))
-            self.log(f"Origin 工程导出完成：{path.name} → {path}")
-            self.show_banner("Origin 导出完成", f"工程已保存至：{path.name}", level="success")
+            self.log(f"Origin Project export complete: {path.name} → {path}")
+            self.show_banner("Origin Export complete", f"Project saved at: {path.name}", level="success")
 
     def _on_failed(self, name: str, message: str, trace: str) -> None:
         # The traceback goes to the log only — it is evidence, not a dialog.
-        self.log(f"任务失败（{name}）：{message}")
+        self.log(f"Task failed ({name}): {message}")
         self.log(trace.strip())
-        self.show_banner("操作失败", message, level="error")
+        self.show_banner("Operation failed", message, level="error")
 
     # ---- misc -----------------------------------------------------------
 
@@ -675,7 +675,7 @@ class TechniqueWindow(QMainWindow):
         result = self.preview_pane.result
         if result is None:
             return
-        chosen, _ = QFileDialog.getSaveFileName(self, "保存预览图", "", "PNG 图片 (*.png)")
+        chosen, _ = QFileDialog.getSaveFileName(self, "Save preview", "", "PNG Image (*.png)")
         if not chosen:
             return
         # The profile the figure was *rendered* with, not whatever the combo
@@ -683,7 +683,7 @@ class TechniqueWindow(QMainWindow):
         # publication-weight figure at presentation DPI.
         profile = profile_named(self.preview_pane.result_profile)
         path = self.preview_pane.save_figure(Path(chosen), profile.dpi)
-        self.log(f"已保存：{path}")
+        self.log(f"Saved: {path}")
         self.export_pane.add_record(str(path))
 
     def _warn(self, title: str, message: str) -> None:
@@ -693,13 +693,13 @@ class TechniqueWindow(QMainWindow):
         """Close for good: the runner shuts down, so this window is spent.
 
         ``JobRunner.shutdown`` is one-way — a reopened instance would look
-        normal and raise ``JobRunner 已关闭`` from inside a Qt slot on the first
+        normal and raise ``JobRunner Closed`` from inside a Qt slot on the first
         click, where nothing shows it.  The launcher checks
         :attr:`JobRunner.is_shutdown` and builds a fresh window instead of
         handing this one back.
         """
         if self.runner.busy:
-            self.log("窗口关闭中，正在执行的任务会在下一个检查点停止")
+            self.log("Closing window, Running tasks will stop at the next checkpoint")
         self.runner.shutdown(wait=False)
         super().closeEvent(event)
 

@@ -2,7 +2,7 @@
 
 A tiny, dependency-free home for this one fact so it can be reported honestly
 from anywhere that needs it — a Qt export pane, or a pure-data
-``WorkbenchProfile`` (规范 §10: a profile must not import a GUI toolkit, even
+``WorkbenchProfile`` (standard §10: a profile must not import a GUI toolkit, even
 indirectly through a constant it borrows).
 
 P3.5 is complete: ``pdf_project`` / ``xrd_project`` / ``xas_project`` /

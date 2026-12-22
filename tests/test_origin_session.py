@@ -68,7 +68,7 @@ class TestNewProject:
 
     def test_gives_up_with_an_actionable_message(self):
         backend = FakeOrigin(fail_new_times=99)
-        with pytest.raises(OriginSessionError, match="请重启 Origin"):
+        with pytest.raises(OriginSessionError, match="Restart Origin"):
             OriginSession(backend).new_project()
 
 
@@ -81,13 +81,13 @@ class TestSave:
 
     def test_a_false_return_is_an_error(self, tmp_path):
         backend = FakeOrigin(save_returns=False)
-        with pytest.raises(OriginSaveError, match="save\\(\\) 返回失败"):
+        with pytest.raises(OriginSaveError, match="save\\(\\) reported failure"):
             OriginSession(backend).save_project(tmp_path / "p.opju")
 
     def test_success_without_a_file_is_caught(self, tmp_path):
         """Origin can report success and write nothing; only the file is proof."""
         backend = FakeOrigin(save_writes_file=False)
-        with pytest.raises(OriginSaveError, match="文件不存在或为空"):
+        with pytest.raises(OriginSaveError, match="file missing or empty"):
             OriginSession(backend).save_project(tmp_path / "p.opju")
 
     def test_creates_missing_parent_directories(self, tmp_path):
@@ -106,7 +106,7 @@ class TestOpen:
 
     def test_a_failed_open_names_the_file(self, tmp_path):
         backend = FakeOrigin(open_returns=False)
-        with pytest.raises(OriginSessionError, match="未能打开工程"):
+        with pytest.raises(OriginSessionError, match="Unable to open project"):
             OriginSession(backend).open_project(tmp_path / "p.opju")
 
 
@@ -148,9 +148,9 @@ class TestTransactionalSave:
     def test_a_crash_leaves_nothing_behind(self, tmp_path):
         def build(path):
             path.write_bytes(b"HALF")
-            raise RuntimeError("Origin 崩溃")
+            raise RuntimeError("Origin crashed")
 
-        with pytest.raises(RuntimeError, match="崩溃"):
+        with pytest.raises(RuntimeError, match="crashed"):
             transactional_save(build, tmp_path / "p.opju", "job1")
         assert not list(tmp_path.glob("*.opju"))
         assert not list(tmp_path.glob(".partial-*"))
@@ -161,7 +161,7 @@ class TestTransactionalSave:
         good.write_bytes(b"LAST-WEEKS-GOOD-PROJECT")
 
         def build(path):
-            raise RuntimeError("Origin 崩溃")
+            raise RuntimeError("Origin crashed")
 
         with pytest.raises(RuntimeError):
             transactional_save(build, good, "job1")
@@ -174,14 +174,14 @@ class TestTransactionalSave:
         assert (tmp_path / "p.opju").read_bytes() == b"OLD"
 
     def test_a_build_that_writes_nothing_is_an_error(self, tmp_path):
-        with pytest.raises(OriginSaveError, match="没有留下可用的工程文件"):
+        with pytest.raises(OriginSaveError, match="No valid project file"):
             transactional_save(lambda path: None, tmp_path / "p.opju", "job1")
 
     def test_an_empty_build_output_is_an_error(self, tmp_path):
         with pytest.raises(OriginSaveError):
             transactional_save(self._build(b""), tmp_path / "p.opju", "job1")
 
-    @pytest.mark.parametrize("bad", ["", "   ", "job 1", "job/1", "作业", "job:1"])
+    @pytest.mark.parametrize("bad", ["", "   ", "job 1", "job/1", "job-λ", "job:1"])
     def test_unsafe_job_ids_are_refused(self, tmp_path, bad):
         with pytest.raises(ValueError, match="job_id"):
             transactional_save(self._build(), tmp_path / "p.opju", bad)

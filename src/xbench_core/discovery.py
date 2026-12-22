@@ -189,21 +189,21 @@ class Inventory:
     def summary(self) -> str:
         """A one-screen report suitable for the log panel."""
         lines = [
-            f"扫描根目录：{self.root}",
-            f"识别 {self.n_files} 个数据文件，{len(self.groups)} 个样品，"
-            f"{len(self.unrecognised)} 个未识别文件",
+            f"Scan root: {self.root}",
+            f"Detect {self.n_files} data files, {len(self.groups)} samples, "
+            f"{len(self.unrecognised)} unrecognized files",
         ]
         for sample_id in self.sample_ids:
             group = self.groups[sample_id]
-            kinds = "、".join(str(kind) for kind in group.kinds)
+            kinds = ", ".join(str(kind) for kind in group.kinds)
             techniques = "/".join(str(t) for t in group.techniques)
-            line = f"  {sample_id}  [{techniques}]  {len(group.files)} 个文件：{kinds}"
+            line = f"  {sample_id}  [{techniques}]  {len(group.files)} files: {kinds}"
             if group.qmax_values:
                 line += f"  Qmax={', '.join(f'{q:g}' for q in group.qmax_values)}"
             if group.phases:
-                line += f"  相={'、'.join(group.phases)}"
+                line += f"  Phase={', '.join(group.phases)}"
             if group.issues:
-                line += "  ⚠ " + "、".join(str(issue) for issue in group.issues)
+                line += "  ⚠ " + ", ".join(str(issue) for issue in group.issues)
             lines.append(line)
         return "\n".join(lines)
 
@@ -225,7 +225,7 @@ def scan(
     """Walk ``root`` and classify every file into sample groups."""
     root = Path(root)
     if not root.is_dir():
-        raise NotADirectoryError(f"不是目录：{root}")
+        raise NotADirectoryError(f"Not a directory: {root}")
 
     identity = identity or SampleIdentityTable()
     grouped: dict[str, list[FoundFile]] = defaultdict(list)

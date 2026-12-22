@@ -103,7 +103,7 @@ class StyleProfile:
     observed_as_symbols: bool
     #: Read by the Origin export, not by matplotlib — the preview uses the
     #: CJK-aware font stack from :mod:`xbench_plot.fonts` instead, so that a
-    #: Chinese label and an Å⁻¹ can appear on the same axis.
+    #: Unicode label and an Å⁻¹ can appear on the same axis.
     font_family: str
     axis_title_pt: float
     axis_tick_pt: float
@@ -247,5 +247,5 @@ def profile_named(name: str) -> StyleProfile:
         return PROFILES[name]
     except KeyError:
         raise KeyError(
-            f"未知的样式配置 {name!r}；可用：{', '.join(sorted(PROFILES))}"
+            f"Unknown style profile {name!r}. Available: {', '.join(sorted(PROFILES))}"
         ) from None
